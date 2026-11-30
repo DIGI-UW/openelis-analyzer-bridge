@@ -4,8 +4,8 @@
   "profileMeta": {
     "id": "mindray-bs-series",
     "version": "1.0.0",
-    "displayName": "Mindray BS-series chemistry (BS-120 to BS-2000M)",
-    "confidence": "MEDIUM"
+    "displayName": "Mindray BS-series chemistry (BS-120 to BS-350E)",
+    "confidence": "HIGH"
   },
   "analyzer_name": "Mindray BS-series",
   "manufacturer": "Mindray",

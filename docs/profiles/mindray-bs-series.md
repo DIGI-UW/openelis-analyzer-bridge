@@ -26,20 +26,16 @@ a single-sample query (example 3), a group query (example 4) and a query cancel 
 
 ### Which models the vendor document covers
 
-The Mindray HIM covers 12 models: BS-120, BS-130, BS-180, BS-190, BS-200, BS-220, BS-200E, BS-220E,
-BS-330, BS-350, BS-330E and BS-350E. The profile also names BS-360E, BS-480, BS-800, BS-800M and
-BS-2000M, because the assignment and BS FRS section 1.1 do. For those five, the only source is BS
-FRS section 1.2: "Mindray has maintained protocol consistency across the BS platform. Confirm
-firmware version with Mindray service engineer for any model not listed in the manual." That is
-not a vendor statement. The HL7 addendum's A.2 example for a BS-480 shows a different message (a
-panel of mnemonic codes in one ORU, MSH-3 `BS-480`), which suggests the newer models may not follow
-this manual.
+The profile covers the 12 models the Mindray HIM covers: BS-120, BS-130, BS-180, BS-190, BS-200,
+BS-220, BS-200E, BS-220E, BS-330, BS-350, BS-330E and BS-350E. BS-360E, BS-480, BS-800, BS-800M and
+BS-2000M are left out (decision of 30 Nov 2026): BS FRS section 1.2 assumes they follow the same
+protocol, but that is not a vendor statement, and the HL7 addendum's A.2 example for a BS-480 shows a
+different message (a panel of mnemonic codes in one ORU, MSH-3 `BS-480`). Those models need
+Mindray's own host interface document and a profile of their own.
 
-### Confidence: MEDIUM
+### Confidence: HIGH
 
-Every field the profile reads comes from the Mindray HIM, so for the 12 models above the profile
-would be HIGH. It is MEDIUM because it also names five models that rest on the BS FRS alone, and a
-lab that picks the profile for a BS-800 sees one confidence for the whole profile.
+Every field the profile reads comes from the Mindray HIM, which covers every model the profile names.
 
 ## Record kinds
 
@@ -237,8 +233,8 @@ results today.
 ## Not verified, and not in the profile
 
 - Any test number. Each site sets its own in ItemID.ini (see "Tests").
-- That BS-360E, BS-480, BS-800, BS-800M and BS-2000M follow this manual. Mindray's host interface
-  document for those models is needed.
+- Anything about BS-360E, BS-480, BS-800, BS-800M and BS-2000M, which this profile does not cover.
+  Mindray's host interface document for those models is needed.
 - The exact MSH-3 and MSH-4 strings each model sends (`Mindray`, `BS-200` or `BS200`). A connection
   can set `senderId` once a capture shows the value.
 - Which side opens the TCP connection, and the port. The HIM does not say; the port is a site
