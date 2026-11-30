@@ -1,0 +1,1374 @@
+{
+  "$schema": "https://openelis-global.org/contracts/analyzer/v1/analyzer-profile.schema.json",
+  "schemaVersion": "2.0",
+  "profileMeta": {
+    "id": "cepheid-genexpert-hl7",
+    "version": "1.0.0",
+    "displayName": "Cepheid GeneXpert (HL7 Mode)",
+    "confidence": "HIGH"
+  },
+  "analyzer_name": "Cepheid GeneXpert (HL7 Mode)",
+  "manufacturer": "Cepheid",
+  "model": "GeneXpert",
+  "category": "MOLECULAR",
+  "protocol": {
+    "name": "HL7",
+    "version": "2.5"
+  },
+  "identifier_pattern": "GENEXPERT",
+  "transport": [
+    "TCP/IP"
+  ],
+  "transport_config": {
+    "TCP/IP": {}
+  },
+  "communication": {
+    "mode": "ANALYZER_INITIATED",
+    "supports_lis_initiated": false
+  },
+  "capabilities": {
+    "inboundResults": true,
+    "outboundOrders": false,
+    "connectionTest": true
+  },
+  "default_test_mappings": [
+    {
+      "test_code": "HIVVL",
+      "loinc": "20447-9",
+      "unit": "copies/mL",
+      "result_type": "quantitative",
+      "test_name_hint": "HIV-1 viral load",
+      "values": [
+        "DETECTED",
+        "NOT DETECTED",
+        "INVALID"
+      ],
+      "value_codes": {
+        "DETECTED": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA11882-0"
+          },
+          {
+            "system": "http://snomed.info/sct",
+            "code": "260373001"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "1301"
+          }
+        ],
+        "NOT DETECTED": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA11883-8"
+          },
+          {
+            "system": "http://snomed.info/sct",
+            "code": "260415000"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "1302"
+          }
+        ],
+        "INVALID": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA15841-2"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "163611"
+          }
+        ]
+      },
+      "translations": {
+        "DETECTED": [
+          "DÉTECTÉ",
+          "ERMITTELT",
+          "DETECTADO",
+          "RILEVATO",
+          "DETETADO",
+          "ОБНАРУЖЕН",
+          "ВИЯВЛЕНО"
+        ],
+        "NOT DETECTED": [
+          "NON DÉTECTÉ",
+          "NICHT ERMITTELT",
+          "NO DETECTADO",
+          "NON RILEVATO",
+          "NÃO DETETADO",
+          "НЕ ОБНАРУЖЕН",
+          "НЕ ВИЯВЛЕНО"
+        ],
+        "INVALID": [
+          "NON VALIDE",
+          "UNGÜLTIG",
+          "INDETERMINADA",
+          "INVALIDO",
+          "INVÁLIDO",
+          "НЕДЕЙСТВИТЕЛЬНЫЙ"
+        ],
+        "ERROR": [
+          "ERREUR",
+          "FEHLER",
+          "INCERTO",
+          "ERRORE",
+          "NON VALIDO",
+          "ОШИБКА"
+        ],
+        "NO RESULT": [
+          "PAS DE RÉSULTAT",
+          "KEIN ERGEBNIS",
+          "SIN RESULTADO",
+          "NESSUN RISULTATO",
+          "SEM RESULTADO",
+          "НЕТ РЕЗУЛЬТАТА",
+          "НЕМАЄ РЕЗУЛЬТАТУ"
+        ]
+      },
+      "call_component": "call",
+      "run_failure_values": [
+        "ERROR",
+        "NO RESULT"
+      ],
+      "components": [
+        {
+          "code": "call",
+          "label": "Call",
+          "result_type": "qualitative"
+        },
+        {
+          "code": "LOG",
+          "label": "Log copies/mL",
+          "result_type": "quantitative",
+          "sub_identity": "&LOG",
+          "unit": "log copies/mL"
+        },
+        {
+          "code": "HIV-1",
+          "label": "HIV-1",
+          "result_type": "qualitative",
+          "sub_identity": "HIV-1",
+          "values": [
+            "POS",
+            "NEG",
+            "INVALID"
+          ],
+          "run_failure_values": [
+            "NO RESULT"
+          ],
+          "value_codes": {
+            "POS": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA6576-8"
+              },
+              {
+                "system": "http://snomed.info/sct",
+                "code": "10828004"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "703"
+              }
+            ],
+            "NEG": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA6577-6"
+              },
+              {
+                "system": "http://snomed.info/sct",
+                "code": "260385009"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "664"
+              }
+            ],
+            "INVALID": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA15841-2"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "163611"
+              }
+            ]
+          },
+          "translations": {
+            "INVALID": [
+              "NON VALIDE",
+              "UNGÜLTIG",
+              "INDETERMINADA",
+              "INVALIDO",
+              "INVÁLIDO",
+              "НЕДЕЙСТВИТЕЛЬНЫЙ"
+            ],
+            "NO RESULT": [
+              "PAS DE RÉSULTAT",
+              "KEIN ERGEBNIS",
+              "SIN RESULTADO",
+              "NESSUN RISULTATO",
+              "SEM RESULTADO",
+              "НЕТ РЕЗУЛЬТАТА",
+              "НЕМАЄ РЕЗУЛЬТАТУ"
+            ]
+          }
+        },
+        {
+          "code": "HIV-1 Ct",
+          "label": "HIV-1 Ct",
+          "result_type": "quantitative",
+          "sub_identity": "HIV-1&Ct"
+        },
+        {
+          "code": "HIV-1 EndPt",
+          "label": "HIV-1 EndPt",
+          "result_type": "quantitative",
+          "sub_identity": "HIV-1&EndPt"
+        },
+        {
+          "code": "HIV-1 Delta Ct",
+          "label": "HIV-1 Delta Ct",
+          "result_type": "quantitative",
+          "sub_identity": "HIV-1&Delta Ct"
+        }
+      ],
+      "assay": {
+        "name": "Xpert HIV-1 Viral Load XC",
+        "version": "3"
+      },
+      "source": {
+        "document": "Cepheid GeneXpert System Software LIS Interface Protocol Specification 301-2002 Rev. E (openelis-work assets/vendor-manuals/genexpert-lis-protocol-spec.pdf); Cepheid 303-0251 Rev. A",
+        "section": "301-2002 9.3.4.1 Upload Message, Instrument System Uploads Results (ORU^R01); 9.3.4.1.8 OBX and 9.3.4.1.8.1 Parsing an OBX; 303-0251 1 (host test code HIVVL, result values), 2.1.2 Example HL7 Upload Messages, 3 Observation Language Translations Table"
+      }
+    },
+    {
+      "test_code": "SARSCOV2",
+      "loinc": "94500-6",
+      "result_type": "qualitative",
+      "test_name_hint": "SARS-CoV-2",
+      "values": [
+        "POSITIVE",
+        "NEGATIVE",
+        "INVALID"
+      ],
+      "value_codes": {
+        "POSITIVE": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA6576-8"
+          },
+          {
+            "system": "http://snomed.info/sct",
+            "code": "10828004"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "703"
+          }
+        ],
+        "NEGATIVE": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA6577-6"
+          },
+          {
+            "system": "http://snomed.info/sct",
+            "code": "260385009"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "664"
+          }
+        ],
+        "INVALID": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA15841-2"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "163611"
+          }
+        ]
+      },
+      "translations": {
+        "POSITIVE": [
+          "POSITIF",
+          "POSITIV",
+          "POSITIVO",
+          "ПОЛОЖИТЕЛЬНЫЙ",
+          "ВИЯВЛЕНО"
+        ],
+        "NEGATIVE": [
+          "NÉGATIF",
+          "NEGATIV",
+          "NEGATIVO",
+          "ОТРИЦАТЕЛЬНЫЙ",
+          "НЕ ВИЯВЛЕНО"
+        ],
+        "INVALID": [
+          "NON VALIDE",
+          "UNGÜLTIG",
+          "INDETERMINADA",
+          "ERRO",
+          "INVÁLIDO",
+          "НЕДЕЙСТВИТЕЛЬНЫЙ"
+        ],
+        "ERROR": [
+          "ERREUR",
+          "FEHLER",
+          "INCERTO",
+          "ERRORE",
+          "NON VALIDO",
+          "ОШИБКА"
+        ],
+        "NO RESULT": [
+          "PAS DE RÉSULTAT",
+          "KEIN ERGEBNIS",
+          "SIN RESULTADO",
+          "NESSUN RISULTATO",
+          "SEM RESULTADO",
+          "НЕТ РЕЗУЛЬТАТА",
+          "НЕМАЄ РЕЗУЛЬТАТУ"
+        ]
+      },
+      "run_failure_values": [
+        "ERROR",
+        "NO RESULT",
+        "NO RESULT - REPEAT TEST"
+      ],
+      "components": [
+        {
+          "code": "SARS-CoV-2",
+          "label": "SARS-CoV-2",
+          "result_type": "qualitative",
+          "sub_identity": "SARS-CoV-2",
+          "values": [
+            "POS",
+            "NEG",
+            "INVALID"
+          ],
+          "run_failure_values": [
+            "NO RESULT"
+          ],
+          "value_codes": {
+            "POS": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA6576-8"
+              },
+              {
+                "system": "http://snomed.info/sct",
+                "code": "10828004"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "703"
+              }
+            ],
+            "NEG": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA6577-6"
+              },
+              {
+                "system": "http://snomed.info/sct",
+                "code": "260385009"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "664"
+              }
+            ],
+            "INVALID": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA15841-2"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "163611"
+              }
+            ]
+          },
+          "translations": {
+            "INVALID": [
+              "NON VALIDE",
+              "UNGÜLTIG",
+              "INDETERMINADA",
+              "ERRO",
+              "INVÁLIDO",
+              "НЕДЕЙСТВИТЕЛЬНЫЙ"
+            ],
+            "NO RESULT": [
+              "PAS DE RÉSULTAT",
+              "KEIN ERGEBNIS",
+              "SIN RESULTADO",
+              "NESSUN RISULTATO",
+              "SEM RESULTADO",
+              "НЕТ РЕЗУЛЬТАТА",
+              "НЕМАЄ РЕЗУЛЬТАТУ"
+            ]
+          }
+        },
+        {
+          "code": "SARS-CoV-2 Ct",
+          "label": "SARS-CoV-2 Ct",
+          "result_type": "quantitative",
+          "sub_identity": "SARS-CoV-2&Ct"
+        },
+        {
+          "code": "SARS-CoV-2 EndPt",
+          "label": "SARS-CoV-2 EndPt",
+          "result_type": "quantitative",
+          "sub_identity": "SARS-CoV-2&EndPt"
+        }
+      ],
+      "assay": {
+        "name": "Xpress SARS-CoV-2_Flu_RSV plus",
+        "version": "1"
+      },
+      "source": {
+        "document": "Cepheid GeneXpert System Software LIS Interface Protocol Specification 301-2002 Rev. E (openelis-work assets/vendor-manuals/genexpert-lis-protocol-spec.pdf); Cepheid 302-7279 Rev. A; Cepheid 303-3083 Rev. A",
+        "section": "301-2002 9.3.4.1 Upload Message, Instrument System Uploads Results (ORU^R01); 9.3.4.1.8 OBX and 9.3.4.1.8.1 Parsing an OBX; 302-7279 2 Suggested Assay Host Test Codes, 3 Suggested LOINC Codes, 6.1.2 Example HL7 Messages, 7 Observation Language Translations Table; 303-3083 3 Example Messages, HL7 (SPC values)"
+      }
+    },
+    {
+      "test_code": "FLUA",
+      "loinc": "85477-8",
+      "result_type": "qualitative",
+      "test_name_hint": "Influenza A",
+      "values": [
+        "POSITIVE",
+        "NEGATIVE",
+        "INVALID"
+      ],
+      "value_codes": {
+        "POSITIVE": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA6576-8"
+          },
+          {
+            "system": "http://snomed.info/sct",
+            "code": "10828004"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "703"
+          }
+        ],
+        "NEGATIVE": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA6577-6"
+          },
+          {
+            "system": "http://snomed.info/sct",
+            "code": "260385009"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "664"
+          }
+        ],
+        "INVALID": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA15841-2"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "163611"
+          }
+        ]
+      },
+      "translations": {
+        "POSITIVE": [
+          "POSITIF",
+          "POSITIV",
+          "POSITIVO",
+          "ПОЛОЖИТЕЛЬНЫЙ",
+          "ВИЯВЛЕНО"
+        ],
+        "NEGATIVE": [
+          "NÉGATIF",
+          "NEGATIV",
+          "NEGATIVO",
+          "ОТРИЦАТЕЛЬНЫЙ",
+          "НЕ ВИЯВЛЕНО"
+        ],
+        "INVALID": [
+          "NON VALIDE",
+          "UNGÜLTIG",
+          "INDETERMINADA",
+          "ERRO",
+          "INVÁLIDO",
+          "НЕДЕЙСТВИТЕЛЬНЫЙ"
+        ],
+        "ERROR": [
+          "ERREUR",
+          "FEHLER",
+          "INCERTO",
+          "ERRORE",
+          "NON VALIDO",
+          "ОШИБКА"
+        ],
+        "NO RESULT": [
+          "PAS DE RÉSULTAT",
+          "KEIN ERGEBNIS",
+          "SIN RESULTADO",
+          "NESSUN RISULTATO",
+          "SEM RESULTADO",
+          "НЕТ РЕЗУЛЬТАТА",
+          "НЕМАЄ РЕЗУЛЬТАТУ"
+        ]
+      },
+      "run_failure_values": [
+        "ERROR",
+        "NO RESULT",
+        "NO RESULT - REPEAT TEST"
+      ],
+      "components": [
+        {
+          "code": "Flu A 1",
+          "label": "Flu A 1",
+          "result_type": "qualitative",
+          "sub_identity": "Flu A 1",
+          "values": [
+            "POS",
+            "NEG",
+            "INVALID"
+          ],
+          "run_failure_values": [
+            "NO RESULT"
+          ],
+          "value_codes": {
+            "POS": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA6576-8"
+              },
+              {
+                "system": "http://snomed.info/sct",
+                "code": "10828004"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "703"
+              }
+            ],
+            "NEG": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA6577-6"
+              },
+              {
+                "system": "http://snomed.info/sct",
+                "code": "260385009"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "664"
+              }
+            ],
+            "INVALID": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA15841-2"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "163611"
+              }
+            ]
+          },
+          "translations": {
+            "INVALID": [
+              "NON VALIDE",
+              "UNGÜLTIG",
+              "INDETERMINADA",
+              "ERRO",
+              "INVÁLIDO",
+              "НЕДЕЙСТВИТЕЛЬНЫЙ"
+            ],
+            "NO RESULT": [
+              "PAS DE RÉSULTAT",
+              "KEIN ERGEBNIS",
+              "SIN RESULTADO",
+              "NESSUN RISULTATO",
+              "SEM RESULTADO",
+              "НЕТ РЕЗУЛЬТАТА",
+              "НЕМАЄ РЕЗУЛЬТАТУ"
+            ]
+          }
+        },
+        {
+          "code": "Flu A 1 Ct",
+          "label": "Flu A 1 Ct",
+          "result_type": "quantitative",
+          "sub_identity": "Flu A 1&Ct"
+        },
+        {
+          "code": "Flu A 1 EndPt",
+          "label": "Flu A 1 EndPt",
+          "result_type": "quantitative",
+          "sub_identity": "Flu A 1&EndPt"
+        },
+        {
+          "code": "Flu A 2",
+          "label": "Flu A 2",
+          "result_type": "qualitative",
+          "sub_identity": "Flu A 2",
+          "values": [
+            "POS",
+            "NEG",
+            "INVALID"
+          ],
+          "run_failure_values": [
+            "NO RESULT"
+          ],
+          "value_codes": {
+            "POS": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA6576-8"
+              },
+              {
+                "system": "http://snomed.info/sct",
+                "code": "10828004"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "703"
+              }
+            ],
+            "NEG": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA6577-6"
+              },
+              {
+                "system": "http://snomed.info/sct",
+                "code": "260385009"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "664"
+              }
+            ],
+            "INVALID": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA15841-2"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "163611"
+              }
+            ]
+          },
+          "translations": {
+            "INVALID": [
+              "NON VALIDE",
+              "UNGÜLTIG",
+              "INDETERMINADA",
+              "ERRO",
+              "INVÁLIDO",
+              "НЕДЕЙСТВИТЕЛЬНЫЙ"
+            ],
+            "NO RESULT": [
+              "PAS DE RÉSULTAT",
+              "KEIN ERGEBNIS",
+              "SIN RESULTADO",
+              "NESSUN RISULTATO",
+              "SEM RESULTADO",
+              "НЕТ РЕЗУЛЬТАТА",
+              "НЕМАЄ РЕЗУЛЬТАТУ"
+            ]
+          }
+        },
+        {
+          "code": "Flu A 2 Ct",
+          "label": "Flu A 2 Ct",
+          "result_type": "quantitative",
+          "sub_identity": "Flu A 2&Ct"
+        },
+        {
+          "code": "Flu A 2 EndPt",
+          "label": "Flu A 2 EndPt",
+          "result_type": "quantitative",
+          "sub_identity": "Flu A 2&EndPt"
+        }
+      ],
+      "assay": {
+        "name": "Xpress SARS-CoV-2_Flu_RSV plus",
+        "version": "1"
+      },
+      "source": {
+        "document": "Cepheid GeneXpert System Software LIS Interface Protocol Specification 301-2002 Rev. E (openelis-work assets/vendor-manuals/genexpert-lis-protocol-spec.pdf); Cepheid 302-7279 Rev. A; CDC LIVD SARS-CoV-2 test code mapping 2026-07-21; Cepheid 303-3083 Rev. A",
+        "section": "301-2002 9.3.4.1 Upload Message, Instrument System Uploads Results (ORU^R01); 9.3.4.1.8 OBX and 9.3.4.1.8.1 Parsing an OBX; 302-7279 2 Suggested Assay Host Test Codes, 6.1.2 Example HL7 Messages, 7 Observation Language Translations Table; LIVD LOINC Mapping sheet, Cepheid Xpert Xpress CoV-2/Flu/RSV plus (302-7279 section 3 suggests only the panel code 95941-1); 303-3083 3 Example Messages, HL7 (SPC values)"
+      }
+    },
+    {
+      "test_code": "FLUB",
+      "loinc": "85478-6",
+      "result_type": "qualitative",
+      "test_name_hint": "Influenza B",
+      "values": [
+        "POSITIVE",
+        "NEGATIVE",
+        "INVALID"
+      ],
+      "value_codes": {
+        "POSITIVE": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA6576-8"
+          },
+          {
+            "system": "http://snomed.info/sct",
+            "code": "10828004"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "703"
+          }
+        ],
+        "NEGATIVE": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA6577-6"
+          },
+          {
+            "system": "http://snomed.info/sct",
+            "code": "260385009"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "664"
+          }
+        ],
+        "INVALID": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA15841-2"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "163611"
+          }
+        ]
+      },
+      "translations": {
+        "POSITIVE": [
+          "POSITIF",
+          "POSITIV",
+          "POSITIVO",
+          "ПОЛОЖИТЕЛЬНЫЙ",
+          "ВИЯВЛЕНО"
+        ],
+        "NEGATIVE": [
+          "NÉGATIF",
+          "NEGATIV",
+          "NEGATIVO",
+          "ОТРИЦАТЕЛЬНЫЙ",
+          "НЕ ВИЯВЛЕНО"
+        ],
+        "INVALID": [
+          "NON VALIDE",
+          "UNGÜLTIG",
+          "INDETERMINADA",
+          "ERRO",
+          "INVÁLIDO",
+          "НЕДЕЙСТВИТЕЛЬНЫЙ"
+        ],
+        "ERROR": [
+          "ERREUR",
+          "FEHLER",
+          "INCERTO",
+          "ERRORE",
+          "NON VALIDO",
+          "ОШИБКА"
+        ],
+        "NO RESULT": [
+          "PAS DE RÉSULTAT",
+          "KEIN ERGEBNIS",
+          "SIN RESULTADO",
+          "NESSUN RISULTATO",
+          "SEM RESULTADO",
+          "НЕТ РЕЗУЛЬТАТА",
+          "НЕМАЄ РЕЗУЛЬТАТУ"
+        ]
+      },
+      "run_failure_values": [
+        "ERROR",
+        "NO RESULT",
+        "NO RESULT - REPEAT TEST"
+      ],
+      "components": [
+        {
+          "code": "Flu B",
+          "label": "Flu B",
+          "result_type": "qualitative",
+          "sub_identity": "Flu B",
+          "values": [
+            "POS",
+            "NEG",
+            "INVALID"
+          ],
+          "run_failure_values": [
+            "NO RESULT"
+          ],
+          "value_codes": {
+            "POS": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA6576-8"
+              },
+              {
+                "system": "http://snomed.info/sct",
+                "code": "10828004"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "703"
+              }
+            ],
+            "NEG": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA6577-6"
+              },
+              {
+                "system": "http://snomed.info/sct",
+                "code": "260385009"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "664"
+              }
+            ],
+            "INVALID": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA15841-2"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "163611"
+              }
+            ]
+          },
+          "translations": {
+            "INVALID": [
+              "NON VALIDE",
+              "UNGÜLTIG",
+              "INDETERMINADA",
+              "ERRO",
+              "INVÁLIDO",
+              "НЕДЕЙСТВИТЕЛЬНЫЙ"
+            ],
+            "NO RESULT": [
+              "PAS DE RÉSULTAT",
+              "KEIN ERGEBNIS",
+              "SIN RESULTADO",
+              "NESSUN RISULTATO",
+              "SEM RESULTADO",
+              "НЕТ РЕЗУЛЬТАТА",
+              "НЕМАЄ РЕЗУЛЬТАТУ"
+            ]
+          }
+        },
+        {
+          "code": "Flu B Ct",
+          "label": "Flu B Ct",
+          "result_type": "quantitative",
+          "sub_identity": "Flu B&Ct"
+        },
+        {
+          "code": "Flu B EndPt",
+          "label": "Flu B EndPt",
+          "result_type": "quantitative",
+          "sub_identity": "Flu B&EndPt"
+        }
+      ],
+      "assay": {
+        "name": "Xpress SARS-CoV-2_Flu_RSV plus",
+        "version": "1"
+      },
+      "source": {
+        "document": "Cepheid GeneXpert System Software LIS Interface Protocol Specification 301-2002 Rev. E (openelis-work assets/vendor-manuals/genexpert-lis-protocol-spec.pdf); Cepheid 302-7279 Rev. A; CDC LIVD SARS-CoV-2 test code mapping 2026-07-21; Cepheid 303-3083 Rev. A",
+        "section": "301-2002 9.3.4.1 Upload Message, Instrument System Uploads Results (ORU^R01); 9.3.4.1.8 OBX and 9.3.4.1.8.1 Parsing an OBX; 302-7279 2 Suggested Assay Host Test Codes, 6.1.2 Example HL7 Messages, 7 Observation Language Translations Table; LIVD LOINC Mapping sheet, Cepheid Xpert Xpress CoV-2/Flu/RSV plus (302-7279 section 3 suggests only the panel code 95941-1); 303-3083 3 Example Messages, HL7 (SPC values)"
+      }
+    },
+    {
+      "test_code": "RSV",
+      "loinc": "85479-4",
+      "result_type": "qualitative",
+      "test_name_hint": "RSV",
+      "values": [
+        "POSITIVE",
+        "NEGATIVE",
+        "INVALID"
+      ],
+      "value_codes": {
+        "POSITIVE": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA6576-8"
+          },
+          {
+            "system": "http://snomed.info/sct",
+            "code": "10828004"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "703"
+          }
+        ],
+        "NEGATIVE": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA6577-6"
+          },
+          {
+            "system": "http://snomed.info/sct",
+            "code": "260385009"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "664"
+          }
+        ],
+        "INVALID": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA15841-2"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "163611"
+          }
+        ]
+      },
+      "translations": {
+        "POSITIVE": [
+          "POSITIF",
+          "POSITIV",
+          "POSITIVO",
+          "ПОЛОЖИТЕЛЬНЫЙ",
+          "ВИЯВЛЕНО"
+        ],
+        "NEGATIVE": [
+          "NÉGATIF",
+          "NEGATIV",
+          "NEGATIVO",
+          "ОТРИЦАТЕЛЬНЫЙ",
+          "НЕ ВИЯВЛЕНО"
+        ],
+        "INVALID": [
+          "NON VALIDE",
+          "UNGÜLTIG",
+          "INDETERMINADA",
+          "ERRO",
+          "INVÁLIDO",
+          "НЕДЕЙСТВИТЕЛЬНЫЙ"
+        ],
+        "ERROR": [
+          "ERREUR",
+          "FEHLER",
+          "INCERTO",
+          "ERRORE",
+          "NON VALIDO",
+          "ОШИБКА"
+        ],
+        "NO RESULT": [
+          "PAS DE RÉSULTAT",
+          "KEIN ERGEBNIS",
+          "SIN RESULTADO",
+          "NESSUN RISULTATO",
+          "SEM RESULTADO",
+          "НЕТ РЕЗУЛЬТАТА",
+          "НЕМАЄ РЕЗУЛЬТАТУ"
+        ]
+      },
+      "run_failure_values": [
+        "ERROR",
+        "NO RESULT",
+        "NO RESULT - REPEAT TEST"
+      ],
+      "components": [
+        {
+          "code": "RSV",
+          "label": "RSV",
+          "result_type": "qualitative",
+          "sub_identity": "RSV",
+          "values": [
+            "POS",
+            "NEG",
+            "INVALID"
+          ],
+          "run_failure_values": [
+            "NO RESULT"
+          ],
+          "value_codes": {
+            "POS": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA6576-8"
+              },
+              {
+                "system": "http://snomed.info/sct",
+                "code": "10828004"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "703"
+              }
+            ],
+            "NEG": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA6577-6"
+              },
+              {
+                "system": "http://snomed.info/sct",
+                "code": "260385009"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "664"
+              }
+            ],
+            "INVALID": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA15841-2"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "163611"
+              }
+            ]
+          },
+          "translations": {
+            "INVALID": [
+              "NON VALIDE",
+              "UNGÜLTIG",
+              "INDETERMINADA",
+              "ERRO",
+              "INVÁLIDO",
+              "НЕДЕЙСТВИТЕЛЬНЫЙ"
+            ],
+            "NO RESULT": [
+              "PAS DE RÉSULTAT",
+              "KEIN ERGEBNIS",
+              "SIN RESULTADO",
+              "NESSUN RISULTATO",
+              "SEM RESULTADO",
+              "НЕТ РЕЗУЛЬТАТА",
+              "НЕМАЄ РЕЗУЛЬТАТУ"
+            ]
+          }
+        },
+        {
+          "code": "RSV Ct",
+          "label": "RSV Ct",
+          "result_type": "quantitative",
+          "sub_identity": "RSV&Ct"
+        },
+        {
+          "code": "RSV EndPt",
+          "label": "RSV EndPt",
+          "result_type": "quantitative",
+          "sub_identity": "RSV&EndPt"
+        }
+      ],
+      "assay": {
+        "name": "Xpress SARS-CoV-2_Flu_RSV plus",
+        "version": "1"
+      },
+      "source": {
+        "document": "Cepheid GeneXpert System Software LIS Interface Protocol Specification 301-2002 Rev. E (openelis-work assets/vendor-manuals/genexpert-lis-protocol-spec.pdf); Cepheid 302-7279 Rev. A; CDC LIVD SARS-CoV-2 test code mapping 2026-07-21; Cepheid 303-3083 Rev. A",
+        "section": "301-2002 9.3.4.1 Upload Message, Instrument System Uploads Results (ORU^R01); 9.3.4.1.8 OBX and 9.3.4.1.8.1 Parsing an OBX; 302-7279 2 Suggested Assay Host Test Codes, 6.1.2 Example HL7 Messages, 7 Observation Language Translations Table; LIVD LOINC Mapping sheet, Cepheid Xpert Xpress CoV-2/Flu/RSV plus (302-7279 section 3 suggests only the panel code 95941-1); 303-3083 3 Example Messages, HL7 (SPC values)"
+      }
+    },
+    {
+      "test_code": "SARSCOV2_3",
+      "loinc": "94500-6",
+      "result_type": "qualitative",
+      "test_name_hint": "SARS-CoV-2 (single-result assay)",
+      "values": [
+        "POSITIVE",
+        "NEGATIVE",
+        "INVALID"
+      ],
+      "value_codes": {
+        "POSITIVE": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA6576-8"
+          },
+          {
+            "system": "http://snomed.info/sct",
+            "code": "10828004"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "703"
+          }
+        ],
+        "NEGATIVE": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA6577-6"
+          },
+          {
+            "system": "http://snomed.info/sct",
+            "code": "260385009"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "664"
+          }
+        ],
+        "INVALID": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA15841-2"
+          },
+          {
+            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+            "code": "163611"
+          }
+        ]
+      },
+      "translations": {
+        "POSITIVE": [
+          "POSITIF",
+          "POSITIV",
+          "POSITIVO",
+          "ПОЛОЖИТЕЛЬНЫЙ",
+          "ВИЯВЛЕНО"
+        ],
+        "NEGATIVE": [
+          "NÉGATIF",
+          "NEGATIV",
+          "NEGATIVO",
+          "ОТРИЦАТЕЛЬНЫЙ",
+          "НЕ ВИЯВЛЕНО"
+        ],
+        "INVALID": [
+          "NON VALIDE",
+          "UNGÜLTIG",
+          "INDETERMINADA",
+          "ERRO",
+          "INVÁLIDO",
+          "НЕДЕЙСТВИТЕЛЬНЫЙ"
+        ],
+        "ERROR": [
+          "ERREUR",
+          "FEHLER",
+          "INCERTO",
+          "ERRORE",
+          "NON VALIDO",
+          "ОШИБКА"
+        ],
+        "NO RESULT": [
+          "PAS DE RÉSULTAT",
+          "KEIN ERGEBNIS",
+          "SIN RESULTADO",
+          "NESSUN RISULTATO",
+          "SEM RESULTADO",
+          "НЕТ РЕЗУЛЬТАТА",
+          "НЕМАЄ РЕЗУЛЬТАТУ"
+        ]
+      },
+      "run_failure_values": [
+        "ERROR",
+        "NO RESULT",
+        "NO RESULT - REPEAT TEST"
+      ],
+      "assay": {
+        "name": "Xpress SARS-CoV-2 plus",
+        "version": "1"
+      },
+      "source": {
+        "document": "Cepheid GeneXpert System Software LIS Interface Protocol Specification 301-2002 Rev. E (openelis-work assets/vendor-manuals/genexpert-lis-protocol-spec.pdf); Cepheid 302-7279 Rev. A",
+        "section": "301-2002 9.3.4.1 Upload Message, Instrument System Uploads Results (ORU^R01); 9.3.4.1.8 OBX and 9.3.4.1.8.1 Parsing an OBX (single-result test, OBX-3.1.2 is the assay host test code); 302-7279 2 Suggested Assay Host Test Codes, 3 Suggested LOINC Codes, 7 Observation Language Translations Table"
+      }
+    },
+    {
+      "test_code": "MTB",
+      "loinc": "85362-2",
+      "result_type": "text",
+      "test_name_hint": "MTB complex",
+      "source": {
+        "document": "Cepheid GeneXpert System Software LIS Interface Protocol Specification 301-2002 Rev. E (openelis-work assets/vendor-manuals/genexpert-lis-protocol-spec.pdf); Cepheid 302-2261 Rev. C",
+        "section": "301-2002 9.3.4.1 Upload Message, Instrument System Uploads Results (ORU^R01); 9.3.4.1.8 OBX and 9.3.4.1.8.1 Parsing an OBX (multi-result test, OBX-3.1.2 is the result test code); 302-2261 Appendix A, List of Supported Assay Host Panel Names (Xpert MTB/RIF Assay, panel MTBRIF)"
+      }
+    },
+    {
+      "test_code": "RIF",
+      "loinc": "89372-7",
+      "result_type": "text",
+      "test_name_hint": "Rifampicin resistance",
+      "source": {
+        "document": "Cepheid GeneXpert System Software LIS Interface Protocol Specification 301-2002 Rev. E (openelis-work assets/vendor-manuals/genexpert-lis-protocol-spec.pdf); Cepheid 302-2261 Rev. C",
+        "section": "301-2002 9.3.4.1 Upload Message, Instrument System Uploads Results (ORU^R01); 9.3.4.1.8 OBX and 9.3.4.1.8.1 Parsing an OBX (multi-result test, OBX-3.1.2 is the result test code); 302-2261 Appendix A, List of Supported Assay Host Panel Names (Xpert MTB/RIF Assay, panel MTBRIF)"
+      }
+    }
+  ],
+  "sample_flags": {
+    "raisedValue": "FAIL",
+    "codes": [
+      "IQS-H",
+      "IQS-H&Ct",
+      "IQS-H&EndPt",
+      "IQS-L",
+      "IQS-L&Ct",
+      "IQS-L&EndPt",
+      "SPC",
+      "SPC&Ct",
+      "SPC&EndPt"
+    ],
+    "names": {
+      "SPC": "Sample processing control failed",
+      "IQS-H": "High internal quantitation standard failed",
+      "IQS-L": "Low internal quantitation standard failed"
+    }
+  },
+  "configDefaults": {
+    "dataFlow": "RESULTS_ONLY",
+    "connectionRole": "SERVER",
+    "transport": "TCP/IP",
+    "aggregationMode": "PER_MESSAGE",
+    "extractionOverrides": {
+      "specimenPosition": "FOLLOWING_OBX",
+      "resultRecordSelection": {
+        "mode": "ALL"
+      },
+      "resultParts": {
+        "testCode": "OBX.3.1.2",
+        "subIdentity": "OBX.4",
+        "value": "OBX.5.1",
+        "unit": "OBX.6.1",
+        "range": "OBX.7",
+        "flag": "OBX.8",
+        "status": "OBX.11",
+        "operator": "OBX.16.2",
+        "instrument": "OBX.18",
+        "note": "NTE.3",
+        "patientId": "PID.3.1",
+        "patientName": "PID.5"
+      }
+    },
+    "flagMappings": {},
+    "transforms": {},
+    "numberFormat": "."
+  },
+  "connectionFields": [
+    {
+      "key": "dataFlow",
+      "labelKey": "analyzer.setup.connect.dataFlow",
+      "inputKind": "SELECT",
+      "required": true,
+      "choices": [
+        {
+          "value": "RESULTS_ONLY",
+          "labelKey": "analyzer.setup.connect.dataFlow.resultsOnly"
+        }
+      ]
+    },
+    {
+      "key": "transport",
+      "labelKey": "analyzer.connection.field.transport",
+      "inputKind": "SELECT",
+      "required": true,
+      "choices": [
+        {
+          "value": "TCP/IP",
+          "labelKey": "analyzer.connection.transport.TCP/IP"
+        }
+      ]
+    },
+    {
+      "key": "connectionRole",
+      "labelKey": "analyzer.connection.field.connectionRole",
+      "inputKind": "SELECT",
+      "required": true,
+      "choices": [
+        {
+          "value": "SERVER",
+          "labelKey": "analyzer.connection.role.server"
+        }
+      ]
+    },
+    {
+      "key": "host",
+      "labelKey": "analyzer.connection.field.host",
+      "helpTextKey": "analyzer.connection.field.host.help",
+      "inputKind": "TEXT",
+      "required": false,
+      "choices": [],
+      "visibleWhen": {
+        "fieldKey": "transport",
+        "operator": "EQUALS",
+        "value": "TCP/IP"
+      }
+    },
+    {
+      "key": "senderId",
+      "labelKey": "analyzer.connection.field.senderId",
+      "helpTextKey": "analyzer.connection.field.senderId.help",
+      "inputKind": "TEXT",
+      "required": false,
+      "choices": [],
+      "visibleWhen": {
+        "fieldKey": "transport",
+        "operator": "EQUALS",
+        "value": "TCP/IP"
+      }
+    },
+    {
+      "key": "numberFormat",
+      "labelKey": "analyzer.connection.field.numberFormat",
+      "inputKind": "SELECT",
+      "required": false,
+      "choices": [
+        {
+          "value": ".",
+          "labelKey": "analyzer.connection.numberFormat.point"
+        },
+        {
+          "value": ",",
+          "labelKey": "analyzer.connection.numberFormat.comma"
+        }
+      ]
+    }
+  ],
+  "controlResultRecognition": {
+    "mode": "RULES",
+    "rules": {
+      "hl7-specimen-role-qc": {
+        "ruleType": "FIELD_EQUALS",
+        "targetField": "SPM.11",
+        "operand": "Q"
+      }
+    }
+  },
+  "catalog": {
+    "revision": 1,
+    "source": "SHIPPED",
+    "status": "ACTIVE",
+    "publishedAt": "2026-11-20T00:00:00Z",
+    "publishedBy": "distribution"
+  }
+}

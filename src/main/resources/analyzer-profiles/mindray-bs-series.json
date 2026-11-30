@@ -1,0 +1,160 @@
+{
+  "$schema": "https://openelis-global.org/contracts/analyzer/v1/analyzer-profile.schema.json",
+  "schemaVersion": "2.0",
+  "profileMeta": {
+    "id": "mindray-bs-series",
+    "version": "1.0.0",
+    "displayName": "Mindray BS-series chemistry (BS-120 to BS-2000M)",
+    "confidence": "MEDIUM"
+  },
+  "analyzer_name": "Mindray BS-series",
+  "manufacturer": "Mindray",
+  "model": "BS-series",
+  "category": "CHEMISTRY",
+  "protocol": {
+    "name": "HL7",
+    "version": "2.3.1"
+  },
+  "identifier_pattern": "Mindray",
+  "transport": [
+    "TCP/IP"
+  ],
+  "transport_config": {
+    "TCP/IP": {}
+  },
+  "communication": {
+    "mode": "ANALYZER_INITIATED",
+    "supports_lis_initiated": false
+  },
+  "capabilities": {
+    "inboundResults": true,
+    "outboundOrders": false,
+    "connectionTest": true
+  },
+  "default_test_mappings": [],
+  "configDefaults": {
+    "dataFlow": "RESULTS_ONLY",
+    "connectionRole": "SERVER",
+    "transport": "TCP/IP",
+    "aggregationMode": "PER_MESSAGE",
+    "extractionOverrides": {
+      "specimenPosition": "PRECEDING",
+      "resultRecordSelection": {
+        "mode": "ALL"
+      },
+      "resultParts": {
+        "testCode": "OBX.3.1",
+        "value": "OBX.5",
+        "unit": "OBX.6.1",
+        "range": "OBX.7",
+        "flag": "OBX.8",
+        "status": "OBX.11",
+        "completed": "OBX.14",
+        "operator": "OBX.16",
+        "patientId": "PID.2",
+        "patientName": "PID.5",
+        "specimenDescriptor": "OBR.15"
+      }
+    },
+    "flagMappings": {},
+    "transforms": {},
+    "numberFormat": "."
+  },
+  "connectionFields": [
+    {
+      "key": "dataFlow",
+      "labelKey": "analyzer.setup.connect.dataFlow",
+      "inputKind": "SELECT",
+      "required": true,
+      "choices": [
+        {
+          "value": "RESULTS_ONLY",
+          "labelKey": "analyzer.setup.connect.dataFlow.resultsOnly"
+        }
+      ]
+    },
+    {
+      "key": "transport",
+      "labelKey": "analyzer.connection.field.transport",
+      "inputKind": "SELECT",
+      "required": true,
+      "choices": [
+        {
+          "value": "TCP/IP",
+          "labelKey": "analyzer.connection.transport.TCP/IP"
+        }
+      ]
+    },
+    {
+      "key": "connectionRole",
+      "labelKey": "analyzer.connection.field.connectionRole",
+      "inputKind": "SELECT",
+      "required": true,
+      "choices": [
+        {
+          "value": "SERVER",
+          "labelKey": "analyzer.connection.role.server"
+        }
+      ]
+    },
+    {
+      "key": "host",
+      "labelKey": "analyzer.connection.field.host",
+      "helpTextKey": "analyzer.connection.field.host.help",
+      "inputKind": "TEXT",
+      "required": false,
+      "choices": [],
+      "visibleWhen": {
+        "fieldKey": "transport",
+        "operator": "EQUALS",
+        "value": "TCP/IP"
+      }
+    },
+    {
+      "key": "senderId",
+      "labelKey": "analyzer.connection.field.senderId",
+      "helpTextKey": "analyzer.connection.field.senderId.help",
+      "inputKind": "TEXT",
+      "required": false,
+      "choices": [],
+      "visibleWhen": {
+        "fieldKey": "transport",
+        "operator": "EQUALS",
+        "value": "TCP/IP"
+      }
+    },
+    {
+      "key": "numberFormat",
+      "labelKey": "analyzer.connection.field.numberFormat",
+      "inputKind": "SELECT",
+      "required": false,
+      "choices": [
+        {
+          "value": ".",
+          "labelKey": "analyzer.connection.numberFormat.point"
+        },
+        {
+          "value": ",",
+          "labelKey": "analyzer.connection.numberFormat.comma"
+        }
+      ]
+    }
+  ],
+  "controlResultRecognition": {
+    "mode": "RULES",
+    "rules": {
+      "hl7-result-type-qc": {
+        "ruleType": "FIELD_EQUALS",
+        "targetField": "MSH.16",
+        "operand": "2"
+      }
+    }
+  },
+  "catalog": {
+    "revision": 1,
+    "source": "SHIPPED",
+    "status": "ACTIVE",
+    "publishedAt": "2026-11-20T00:00:00Z",
+    "publishedBy": "distribution"
+  }
+}
