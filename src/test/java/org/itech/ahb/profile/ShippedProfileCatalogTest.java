@@ -84,9 +84,11 @@ class ShippedProfileCatalogTest {
       .containsExactly(
         "hain-fluorocycler-xt",
         "hain-fluorocycler-xt-madagascar",
+        "bruker-maldi-biotyper",
         "cepheid-genexpert-astm",
         "kh-medical-radione-rp033",
         "mindray-bc5380",
+        "sysmex-xn",
         "thermo-quantstudio"
       );
     assertThat(catalog.latest()).allSatisfy(revision -> {
@@ -174,6 +176,26 @@ class ShippedProfileCatalogTest {
           assertThat(profile.path("sample_flags").path("raisedValue").asText()).isEqualTo("Undetermined");
           assertThat(profile.path("sample_flags").path("names").path("IC").asText())
             .isEqualTo("Internal control not detected");
+        }
+        case "bruker-maldi-biotyper" -> {
+          JsonNode extraction = profile.path("configDefaults").path("extractionOverrides");
+          assertThat(extraction.path("resultRecordSelection").path("mode").asText()).isEqualTo("ALL");
+          // Only the organism identification (ORG) is a test; the score records (PRO) carry no LOINC code.
+          assertThat(profile.path("default_test_mappings"))
+            .extracting(mapping -> mapping.path("test_code").asText())
+            .containsExactly("ORG");
+          assertThat(profile.path("capabilities").path("outboundOrders").asBoolean()).isFalse();
+        }
+        case "sysmex-xn" -> {
+          JsonNode extraction = profile.path("configDefaults").path("extractionOverrides");
+          assertThat(extraction.path("resultRecordSelection").path("mode").asText()).isEqualTo("ALL");
+          assertThat(extraction.path("resultParts").isObject()).isTrue();
+          assertThat(profile.path("default_test_mappings"))
+            .extracting(mapping -> mapping.path("test_code").asText())
+            .contains("WBC", "RBC", "HGB", "HCT", "PLT");
+          assertThat(profile.path("default_test_mappings")).allSatisfy(mapping ->
+            assertThat(mapping.path("result_type").asText()).isEqualTo("quantitative")
+          );
         }
         default -> throw new AssertionError("Unexpected priority profile");
       }

@@ -1,0 +1,161 @@
+{
+  "$schema": "https://openelis-global.org/contracts/analyzer/v1/analyzer-profile.schema.json",
+  "schemaVersion": "2.0",
+  "profileMeta": {
+    "id": "bruker-maldi-biotyper",
+    "version": "1.0.0",
+    "displayName": "Bruker MALDI Biotyper (MBT Compass)",
+    "manufacturer": "Bruker",
+    "confidence": "HIGH"
+  },
+  "analyzer_name": "Bruker MALDI Biotyper (MBT Compass)",
+  "manufacturer": "Bruker",
+  "model": "MALDI Biotyper",
+  "category": "MICROBIOLOGY",
+  "protocol": {
+    "name": "ASTM",
+    "version": "E-1394-97",
+    "lowerLayerVersion": "E1381_95"
+  },
+  "identifier_pattern": ".*",
+  "transport": ["TCP/IP"],
+  "transport_config": {
+    "TCP/IP": {}
+  },
+  "communication": {
+    "mode": "ANALYZER_INITIATED",
+    "supports_lis_initiated": false
+  },
+  "capabilities": {
+    "inboundResults": true,
+    "outboundOrders": false,
+    "connectionTest": true
+  },
+  "default_test_mappings": [
+    {
+      "test_code": "ORG",
+      "loinc": "76346-6",
+      "result_type": "text",
+      "test_name_hint": "Organism identification (MALDI-TOF)",
+      "source": {
+        "document": "Bruker MALDI Biotyper ASTM Communication Interface Specification Version 4.5 (2023-07-10); Bruker MALDI Biotyper Integration Spec v1.1 (openelis-work designs/analyzer-integration/bruker-maldi-biotyper-integration-spec-v1.1.md)",
+        "section": "4.5: 3.1.1.2 Message Layout (Isolation ORG result), 3.1.1.3 Communication Example; spec v1.1: 4 Test Code Reference Table (organism identification)"
+      }
+    }
+  ],
+  "configDefaults": {
+    "dataFlow": "RESULTS_ONLY",
+    "connectionRole": "SERVER",
+    "transport": "TCP/IP",
+    "aggregationMode": "BY_SPECIMEN",
+    "aggregationWindowSeconds": 10,
+    "extractionOverrides": {
+      "resultRecordSelection": {
+        "mode": "ALL"
+      },
+      "resultParts": {
+        "testCode": "R.3.4",
+        "call": "R.4.1",
+        "flag": "R.4.3"
+      }
+    },
+    "flagMappings": {},
+    "transforms": {},
+    "numberFormat": "."
+  },
+  "connectionFields": [
+    {
+      "key": "dataFlow",
+      "labelKey": "analyzer.setup.connect.dataFlow",
+      "inputKind": "SELECT",
+      "required": true,
+      "choices": [
+        {
+          "value": "RESULTS_ONLY",
+          "labelKey": "analyzer.setup.connect.dataFlow.resultsOnly"
+        }
+      ]
+    },
+    {
+      "key": "transport",
+      "labelKey": "analyzer.connection.field.transport",
+      "inputKind": "SELECT",
+      "required": true,
+      "choices": [
+        {
+          "value": "TCP/IP",
+          "labelKey": "analyzer.connection.transport.TCP/IP"
+        }
+      ]
+    },
+    {
+      "key": "connectionRole",
+      "labelKey": "analyzer.connection.field.connectionRole",
+      "inputKind": "SELECT",
+      "required": true,
+      "choices": [
+        {
+          "value": "SERVER",
+          "labelKey": "analyzer.connection.role.server"
+        }
+      ]
+    },
+    {
+      "key": "host",
+      "labelKey": "analyzer.connection.field.host",
+      "helpTextKey": "analyzer.connection.field.host.help",
+      "inputKind": "TEXT",
+      "required": false,
+      "choices": [],
+      "visibleWhen": {
+        "fieldKey": "transport",
+        "operator": "EQUALS",
+        "value": "TCP/IP"
+      }
+    },
+    {
+      "key": "port",
+      "labelKey": "analyzer.connection.field.port",
+      "inputKind": "NUMBER",
+      "required": true,
+      "choices": [],
+      "visibleWhen": {
+        "fieldKey": "transport",
+        "operator": "EQUALS",
+        "value": "TCP/IP"
+      }
+    },
+    {
+      "key": "numberFormat",
+      "labelKey": "analyzer.connection.field.numberFormat",
+      "inputKind": "SELECT",
+      "required": false,
+      "choices": [
+        {
+          "value": ".",
+          "labelKey": "analyzer.connection.numberFormat.point"
+        },
+        {
+          "value": ",",
+          "labelKey": "analyzer.connection.numberFormat.comma"
+        }
+      ]
+    }
+  ],
+  "controlResultRecognition": {
+    "mode": "RULES",
+    "rules": {
+      "bts-accession": {
+        "ruleType": "SPECIMEN_ID_PATTERN",
+        "operand": ".*BTS.*"
+      }
+    }
+  },
+  "catalog": {
+    "revision": 1,
+    "source": "SHIPPED",
+    "status": "ACTIVE",
+    "publishedAt": "2026-11-20T00:00:00Z",
+    "publishedBy": "distribution"
+  }
+}
