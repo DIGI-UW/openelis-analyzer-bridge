@@ -23,6 +23,16 @@ echo "GeneXpert ASTM result reached the normalized OpenELIS contract."
 # The bridge runs with TZ=Pacific/Port_Moresby (UTC+10, no daylight saving).
 expected_time="2022-11-15T08:40:08+10:00"
 body="$(wait_for_normalized_capture "${connection_id}" | jq --raw-output '.request.body')"
+jq --exit-status '
+    [.entry[].resource | select(.resourceType == "Observation")] as $panel
+    | any($panel[]; .valueQuantity.value == 1009.64 and .valueQuantity.unit == "copies/mL"
+        and .referenceRange[0].low.value == 40 and .referenceRange[0].high.value == 10000000)
+      and any($panel[]; .valueQuantity.value == 3 and .referenceRange[0].low.value == 1.6
+        and .referenceRange[0].high.value == 7)
+      and any($panel[]; .valueQuantity.value == -6.2)
+' <<<"${body}" >/dev/null
+echo "GeneXpert panel delivered the expected concentration, units, reference ranges, log and signed delta."
+
 if ! jq --exit-status --arg expected "${expected_time}" \
     '[.entry[].resource | select(.resourceType == "Observation") | .effectiveDateTime | select(. != null)]
         | length > 0 and all(. == $expected)' <<<"${body}" >/dev/null; then

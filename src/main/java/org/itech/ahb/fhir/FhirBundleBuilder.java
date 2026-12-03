@@ -182,7 +182,7 @@ public class FhirBundleBuilder {
       // The instrument's own status replaces this when it reported one.
       observation.setStatus(Observation.ObservationStatus.UNKNOWN);
       if (result.parts() != null) {
-        RecordSlots.apply(observation, result);
+        RecordSlots.apply(observation, result, context.reading());
       }
       NormalizedAnswer.apply(observation, result, context.reading());
     }
@@ -664,7 +664,11 @@ public class FhirBundleBuilder {
     }
 
     public static AnalyzerResult text(String testCode, String testName, String value) {
-      return new AnalyzerResult(testCode, testName, value, null, false, false, null, null, null, null);
+      return text(testCode, testName, value, null);
+    }
+
+    static AnalyzerResult text(String testCode, String testName, String value, String units) {
+      return new AnalyzerResult(testCode, testName, value, units, false, false, null, null, null, null);
     }
 
     public AnalyzerResult withControl(boolean control) {

@@ -337,8 +337,9 @@ public class ASTMResultParser {
         boolean offScale = flag.equals("<") || flag.equals(">");
         String comparator = offScale ? flag : null;
         String limit = number.isEmpty() && offScale ? limitOf(range, flag) : null;
-        String canonicalNumber = number.isEmpty() ? null : reading.canonicalNumber(number);
-        String canonicalLimit = limit == null ? null : reading.canonicalNumber(limit);
+        String canonicalNumber = NumericValue.boundedDecimal(number, reading);
+        String canonicalLimit = NumericValue.boundedDecimal(limit, reading);
+        boolean quantity = canonicalNumber != null || canonicalLimit != null;
         String operator = AstmResultParts.read(parts.operator(), fields);
         String version = AstmResultParts.read(parts.assayVersion(), fields);
         String instrument = AstmResultParts.read(parts.instrument(), fields);
@@ -352,7 +353,7 @@ public class ASTMResultParser {
                 comparator,
                 canonicalLimit,
                 range.isEmpty() ? null : range,
-                flag.isEmpty() || offScale ? List.of() : List.of(flag),
+                flag.isEmpty() || (offScale && quantity) ? List.of() : List.of(flag),
                 assayName.isEmpty() ? null : assayName,
                 version.isEmpty() ? null : version,
                 operator.isEmpty() || operator.equals("<None>") ? null : operator,
@@ -360,10 +361,9 @@ public class ASTMResultParser {
                 status.isEmpty() ? null : status,
                 reading.isRunFailure(testCode, subIdentity, raw),
                 List.of());
-        boolean quantity = !number.isEmpty() || limit != null;
         AnalyzerResult result = quantity
                 ? AnalyzerResult.numeric(testCode, testCode, raw, units.isEmpty() ? null : units)
-                : AnalyzerResult.text(testCode, testCode, raw);
+                : AnalyzerResult.text(testCode, testCode, raw, units.isEmpty() ? null : units);
         String time = testTime(fields, parts);
         if (time != null) {
             result = result.withTimestamp(time);
