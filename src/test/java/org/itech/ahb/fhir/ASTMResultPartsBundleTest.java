@@ -77,7 +77,7 @@ class ASTMResultPartsBundleTest {
     assertThat(main.getPerformer()).isEmpty();
 
     Observation analyte = observation(bundle, "HIVVL", "HIV-1");
-    assertThat(analyte.getValueStringType().getValue()).isEqualTo("POS");
+    assertThat(analyte.getValueCodeableConcept().getText()).isEqualTo("POS");
     assertThat(analyte.getInterpretation()).isEmpty();
     Observation ct = observation(bundle, "HIVVL", "HIV-1&Ct");
     assertThat(ct.getValueQuantity().getValue()).isEqualByComparingTo(new BigDecimal("38.4"));
@@ -109,6 +109,48 @@ class ASTMResultPartsBundleTest {
   }
 
   @Test
+  void aCommaDecimalPanelKeepsItsUnitsRangeAndUnsupportedComponent() throws Exception {
+    ObjectMapper mapper = new ObjectMapper();
+    ResultReading comma = ResultReading.fromProfile(
+      BaselineProfileFixtures.genexpertHivViralLoad(mapper),
+      mapper.createObjectNode().put("numberFormat", ",")
+    );
+    Bundle panel = bundle(
+      header() +
+      order("PANEL-07") +
+      main("^1009,64", "40,00 to 10000000,00", "N") +
+      log("^unavailable", "1,60 to 7,00", "N") +
+      "L|1|N\r",
+      comma
+    );
+    Observation quantified = observation(panel, "HIVVL", "");
+    assertThat(quantified.getValueQuantity().getValue()).isEqualByComparingTo("1009.64");
+    assertThat(quantified.getValueQuantity().getUnit()).isEqualTo("copies/mL");
+    assertThat(extension(quantified, "analyzer-raw-value")).isEqualTo("1009,64");
+    var range = quantified.getReferenceRangeFirstRep();
+    assertThat(range.getLow().getValue()).isEqualByComparingTo("40");
+    assertThat(range.getHigh().getValue()).isEqualByComparingTo("10000000");
+    assertThat(range.getLow().getUnit()).isEqualTo("copies/mL");
+    Observation component = observation(panel, "HIVVL", "&LOG");
+    assertThat(component.getValueStringType().getValue()).isEqualTo("unavailable");
+    assertThat(component.getReferenceRangeFirstRep().getLow().getUnit()).isEqualTo("copies/mL");
+    assertThat(component.getInterpretationFirstRep().getText()).isEqualTo("N");
+  }
+
+  @Test
+  void anUnsupportedOffScaleLimitPreservesTheCallFlagAndReportedRangeAsText() {
+    String rangeText = "40 to 1234567890123456789";
+    Bundle panel = bundle(header() + order("LIMIT-07") + main("DETECTED^", rangeText, ">") + "L|1|N\r");
+    Observation result = observation(panel, "HIVVL", "");
+    assertThat(result.getValueCodeableConcept().getText()).isEqualTo("DETECTED");
+    assertThat(result.getInterpretationFirstRep().getText()).isEqualTo(">");
+    var range = result.getReferenceRangeFirstRep();
+    assertThat(range.getText()).isEqualTo(rangeText);
+    assertThat(range.hasLow()).isFalse();
+    assertThat(range.hasHigh()).isFalse();
+  }
+
+  @Test
   void aCallAboveTheRangeIsTheUpperLimitWithItsComparator() {
     Bundle bundle = bundle(header() + order("HIV-1 1E7") + main("DETECTED^", "40.00 to 10000000.00", ">") + "L|1|N\r");
 
@@ -125,7 +167,7 @@ class ASTMResultPartsBundleTest {
 
     Observation main = observation(bundle, "HIVVL", "");
     assertThat(main.hasValueQuantity()).isFalse();
-    assertThat(main.getValueStringType().getValue()).isEqualTo("NOT DETECTED");
+    assertThat(main.getValueCodeableConcept().getText()).isEqualTo("NOT DETECTED");
     assertThat(main.getInterpretationFirstRep().getText()).isEqualTo("A");
   }
 
@@ -160,7 +202,7 @@ class ASTMResultPartsBundleTest {
     Bundle bundle = bundle(header() + order("Invalid") + main("INVALID^", "40.00 to 10000000.00", "A") + "L|1|N\r");
 
     Observation main = observation(bundle, "HIVVL", "");
-    assertThat(main.getValueStringType().getValue()).isEqualTo("INVALID");
+    assertThat(main.getValueCodeableConcept().getText()).isEqualTo("INVALID");
     assertThat(main.hasDataAbsentReason()).isFalse();
   }
 
@@ -230,6 +272,10 @@ class ASTMResultPartsBundleTest {
   }
 
   private static Bundle bundle(String message) {
+    return bundle(message, reading);
+  }
+
+  private static Bundle bundle(String message, ResultReading reading) {
     ParsedResults parsed = ASTMResultParser.parseRaw(
       message,
       ControlResultRecognition.none(),
@@ -237,7 +283,12 @@ class ASTMResultPartsBundleTest {
       reading
     );
     assertThat(parsed).isNotNull();
-    String json = FhirBundleBuilder.buildNormalizedBundle(parsed, context(), code -> null, "astm-v1:" + "a".repeat(64));
+    String json = FhirBundleBuilder.buildNormalizedBundle(
+      parsed,
+      context(reading),
+      code -> null,
+      "astm-v1:" + "a".repeat(64)
+    );
     assertConformsToTheContract(json);
     return FHIR.newJsonParser().parseResource(Bundle.class, json);
   }
@@ -256,6 +307,10 @@ class ASTMResultPartsBundleTest {
   }
 
   private static AnalyzerContext context() {
+    return context(null);
+  }
+
+  private static AnalyzerContext context(ResultReading reading) {
     return new AnalyzerContext(
       "bridge-connection-7f3c",
       "oe-analyzer-42",
@@ -265,7 +320,9 @@ class ASTMResultPartsBundleTest {
       "TCP",
       DeviceInfo.fromSenderToken("10.20.30.40", "GeneXpert PC^GeneXpert^1.0"),
       ControlResultRecognition.none(),
-      "sha256:" + "0".repeat(64)
+      "sha256:" + "0".repeat(64),
+      null,
+      reading
     );
   }
 

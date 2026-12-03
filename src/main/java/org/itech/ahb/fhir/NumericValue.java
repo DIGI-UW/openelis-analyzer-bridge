@@ -1,6 +1,7 @@
 package org.itech.ahb.fhir;
 
 import java.util.regex.Pattern;
+import org.itech.ahb.profile.ResultReading;
 
 /**
  * Whether an analyzer value is sent to OpenELIS as a number. Only a plain decimal of bounded size
@@ -15,6 +16,12 @@ final class NumericValue {
   );
 
   private NumericValue() {}
+
+  static String boundedDecimal(String raw, ResultReading reading) {
+    if (raw == null) return null;
+    String canonical = reading == null ? raw : reading.canonicalNumber(raw);
+    return isBoundedDecimal(canonical) ? canonical : null;
+  }
 
   static boolean isBoundedDecimal(String value) {
     return value != null && value.length() <= MAX_LENGTH && BOUNDED_DECIMAL.matcher(value).matches();
