@@ -42,8 +42,9 @@ final class RecordSlots {
     Observation.ObservationStatus.REGISTERED
   );
 
-  private static final java.util.regex.Pattern RANGE = java.util.regex.Pattern.compile(
-    "\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:\\sto\\s|-)\\s*(\\d+(?:[.,]\\d+)?)\\s*"
+  // A hyphen after a digit or decimal point separates bounds; a leading or exponent sign belongs to the number.
+  private static final java.util.regex.Pattern RANGE_SEPARATOR = java.util.regex.Pattern.compile(
+    "\\s+to\\s+|(?<=[0-9.,])\\s*-\\s*"
   );
 
   /**
@@ -59,10 +60,10 @@ final class RecordSlots {
     Observation.ObservationReferenceRangeComponent range = new Observation.ObservationReferenceRangeComponent();
     range.setText(text);
     range.setType(new CodeableConcept().setText("Instrument-reported range"));
-    java.util.regex.Matcher limits = RANGE.matcher(text);
-    if (limits.matches()) {
-      String low = NumericValue.boundedDecimal(limits.group(1), reading);
-      String high = NumericValue.boundedDecimal(limits.group(2), reading);
+    String[] limits = RANGE_SEPARATOR.split(text.trim(), 2);
+    if (limits.length == 2) {
+      String low = NumericValue.boundedDecimal(limits[0], reading);
+      String high = NumericValue.boundedDecimal(limits[1], reading);
       if (low != null && high != null) {
         range.setLow(limit(low, units));
         range.setHigh(limit(high, units));

@@ -24,6 +24,8 @@ import org.itech.ahb.profile.ControlResultRecognition;
 import org.itech.ahb.profile.ResultReading;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * Cepheid's own examples for the Xpert HIV-1 Viral Load XC assay (303-0251 Rev A 2.1.1), read by the
@@ -135,6 +137,16 @@ class ASTMResultPartsBundleTest {
     assertThat(component.getValueStringType().getValue()).isEqualTo("unavailable");
     assertThat(component.getReferenceRangeFirstRep().getLow().getUnit()).isEqualTo("copies/mL");
     assertThat(component.getInterpretationFirstRep().getText()).isEqualTo("N");
+  }
+
+  @ParameterizedTest
+  @CsvSource({ "-6.2 to 6.2, -6.2, 6.2", ".5 to 5., 0.5, 5", "1e2 to 2e2, 100, 200", "-3e-2--2e-2, -0.03, -0.02" })
+  void boundsUseTheSameNumericRulesAsResults(String text, String low, String high) {
+    Bundle panel = bundle(header() + order("RANGE-07") + main("^2", text, "N") + "L|1|N\r");
+    var range = observation(panel, "HIVVL", "").getReferenceRangeFirstRep();
+    assertThat(range.getText()).isEqualTo(text);
+    assertThat(range.getLow().getValue()).isEqualByComparingTo(low);
+    assertThat(range.getHigh().getValue()).isEqualByComparingTo(high);
   }
 
   @Test
