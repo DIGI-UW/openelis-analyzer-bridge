@@ -95,6 +95,46 @@ class DefaultConnectionProbeExecutorTest {
   }
 
   @Test
+  void acceptingProbeConnectsWithoutSendingAnything() throws Exception {
+    try (ServerSocket server = new ServerSocket(0)) {
+      AtomicInteger received = new AtomicInteger(-1);
+      Thread peer = new Thread(() -> {
+        try (Socket client = server.accept()) {
+          client.setSoTimeout(2000);
+          received.set(client.getInputStream().readAllBytes().length);
+        } catch (IOException exception) {
+          throw new IllegalStateException(exception);
+        }
+      });
+      peer.start();
+
+      ProbeCheck check = executor.probeAccepting(
+        "127.0.0.1",
+        server.getLocalPort(),
+        1000
+      );
+
+      assertThat(check.status()).isEqualTo("PASSED");
+      assertThat(check.code()).isEqualTo("remote.accepting");
+      peer.join(3000);
+      assertThat(received.get()).isZero();
+    }
+  }
+
+  @Test
+  void acceptingProbeReportsARefusedConnection() throws IOException {
+    int closedPort;
+    try (ServerSocket server = new ServerSocket(0)) {
+      closedPort = server.getLocalPort();
+    }
+
+    ProbeCheck check = executor.probeAccepting("127.0.0.1", closedPort, 200);
+
+    assertThat(check.status()).isEqualTo("FAILED");
+    assertThat(check.code()).isEqualTo("remote.refused");
+  }
+
+  @Test
   void refusedRemoteConnectionReturnsStableFailureEvidence() throws IOException {
     int closedPort;
     try (ServerSocket server = new ServerSocket(0)) {
