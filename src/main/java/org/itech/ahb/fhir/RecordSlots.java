@@ -44,7 +44,7 @@ final class RecordSlots {
 
   // A hyphen after a digit or decimal point separates bounds; a leading or exponent sign belongs to the number.
   private static final java.util.regex.Pattern RANGE_SEPARATOR = java.util.regex.Pattern.compile(
-    "\\s+to\\s+|(?<=[0-9.,])\\s*-\\s*"
+    "(?<=[0-9.,])(?:\\s+to\\s+|\\s*-\\s*)"
   );
 
   /**
