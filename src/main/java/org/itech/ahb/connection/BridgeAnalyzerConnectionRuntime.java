@@ -159,6 +159,12 @@ public final class BridgeAnalyzerConnectionRuntime implements AnalyzerConnection
     registry.unregister(registryKey(protocol, connectionId, values), analyzerId);
   }
 
+  @Override
+  public java.util.List<String> fileImportRoots() {
+    if (fileWatcher == null || fileWatcher.importRoots() == null) return java.util.List.of();
+    return fileWatcher.importRoots().roots().stream().map(Path::toString).toList();
+  }
+
   /** A FILE directory must lie under the import roots before the connection is saved. */
   @Override
   public void validate(ObjectNode values, ObjectNode profile) {

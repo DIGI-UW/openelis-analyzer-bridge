@@ -665,6 +665,14 @@ public final class AnalyzerConnectionCatalog {
       if (descriptor.has("visibleWhen")) {
         field.set("visibleWhen", descriptor.path("visibleWhen").deepCopy());
       }
+      if (
+        "directory".equals(key) &&
+        "FILE".equals(profile.path("protocol").path("name").asText()) &&
+        !runtime.fileImportRoots().isEmpty()
+      ) {
+        ArrayNode allowedRoots = field.putArray("allowedRoots");
+        runtime.fileImportRoots().forEach(allowedRoots::add);
+      }
       ArrayNode validationErrors = field.putArray("validationErrors");
       if (required && isVisible(descriptor, values, descriptors) && !hasValue(currentValue)) {
         validationErrors.add("analyzer.connection.validation.required");
