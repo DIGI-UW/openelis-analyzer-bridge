@@ -196,6 +196,62 @@ class Hl7SavedConnectionTest {
     assertClosed(sharedPort);
   }
 
+  /**
+   * The connection test reaches the listener from the Bridge's own address, which may be the saved
+   * analyzer's address too. Either way the test is not analyzer traffic and nothing is held for it.
+   */
+  @ParameterizedTest
+  @ValueSource(booleans = { true, false })
+  void testingAnActiveConnectionLeavesNothingInTheOutbox(boolean namedSender) throws Exception {
+    profile.withObject("configDefaults").put("dataFlow", "RESULTS_ONLY");
+    publishProfile();
+    boot(true);
+    String id = createWithSender("oe-first", namedSender ? "oe-first" : null);
+    activate(id);
+
+    var result = catalog.probe(
+      mapper
+        .createObjectNode()
+        .put("schemaVersion", "1.0")
+        .put("requestId", UUID.randomUUID().toString())
+        .put("connectionId", id)
+        .put("expectedConfigRevision", 1),
+      new AnalyzerConnectionProbe(
+        mapper,
+        Clock.systemUTC(),
+        new org.itech.ahb.connectivity.DefaultConnectionProbeExecutor(),
+        (protocol, port) -> listeners.isListening(port),
+        new AnalyzerListenerPorts(
+          new org.itech.ahb.config.properties.ASTMLIS1AListenServerConfigurationProperties(),
+          new org.itech.ahb.config.properties.ASTME138195ListenServerConfigurationProperties(),
+          listenerConfig
+        )
+      )
+    );
+
+    assertThat(result.path("status").asText()).isEqualTo("SUCCEEDED");
+    assertThat(result.path("checks").get(0).path("messageKey").asText()).isEqualTo("listener.ready");
+    assertThat(outbox.store.list(org.itech.ahb.outbox.OutboxQuery.all(100))).isEmpty();
+    assertThat(deliveries.poll(250, TimeUnit.MILLISECONDS)).isNull();
+    assertDelivery(sharedPort, id, "oe-first");
+  }
+
+  @Test
+  void matchingSenderFromADifferentAddressIsHeldOnTheSharedListener() throws Exception {
+    String id = create("oe-remote", "192.0.2.21");
+    activate(id);
+    sendFixture(sharedPort, "oe-remote");
+    assertThat(outbox.store.list(org.itech.ahb.outbox.OutboxQuery.all(100)))
+      .singleElement()
+      .satisfies(entry -> {
+        assertThat(entry.failureReason()).isEqualTo(org.itech.ahb.outbox.FailureReason.UNREGISTERED_SOURCE);
+        assertThat(entry.fhirByteLength()).isZero();
+      });
+    String local = create("oe-local");
+    activate(local);
+    assertDelivery(sharedPort, local, "oe-local");
+  }
+
   @Test
   void historicalApplicationFacilityHintRetriesFromRetainedRawMessageAfterRestart() throws Exception {
     String id = create("oe-first");
@@ -308,6 +364,30 @@ class Hl7SavedConnectionTest {
       .hasMessageContaining("disabled");
     assertThat(registry.findAnalyzerId("connection:" + id)).isEmpty();
     assertClosed(sharedPort);
+  }
+
+  @Test
+  void twoWayListenerSendsOrdersToItsOwnDestinationAcrossRestart() throws Exception {
+    try (ServerSocket peer = new ServerSocket(0)) {
+      peer.setSoTimeout(5000);
+      selectTransport("MLLP");
+      profile.withObject("configDefaults").put("connectionRole", "SERVER").put("dataFlow", "TWO_WAY");
+      profile.withObject("transport_config").withObject("MLLP").put("default_port", peer.getLocalPort());
+      publishProfile();
+      boot(true);
+      String id = create("oe-two-way", "192.0.2.21", "localhost");
+      activate(id);
+      assertOrder(peer, id, "ORDER-ONE", "AA", true);
+      listeners.stopAll();
+      boot(true);
+      assertOrder(peer, id, "ORDER-TWO", "AA", true);
+      sendFixture(sharedPort, "oe-two-way");
+      assertThat(outbox.store.list(org.itech.ahb.outbox.OutboxQuery.all(100)))
+        .singleElement()
+        .satisfies(
+          entry -> assertThat(entry.failureReason()).isEqualTo(org.itech.ahb.outbox.FailureReason.UNREGISTERED_SOURCE)
+        );
+    }
   }
 
   /** Real saved publication and outbound wire traffic. This does not claim durable outbound-order queuing. */
@@ -630,6 +710,22 @@ class Hl7SavedConnectionTest {
   }
 
   private String create(String analyzerId) {
+    return create(analyzerId, "127.0.0.1");
+  }
+
+  private String create(String analyzerId, String address) {
+    return create(analyzerId, address, null);
+  }
+
+  private String create(String analyzerId, String address, String destination) {
+    return create(analyzerId, address, destination, analyzerId);
+  }
+
+  private String createWithSender(String analyzerId, String senderId) {
+    return create(analyzerId, "127.0.0.1", null, senderId);
+  }
+
+  private String create(String analyzerId, String address, String destination, String senderId) {
     ObjectNode request = mapper.createObjectNode();
     request
       .put("schemaVersion", "1.0")
@@ -641,7 +737,9 @@ class Hl7SavedConnectionTest {
       .put("profileId", profile.path("profileMeta").path("id").asText())
       .put("revision", 1)
       .put("fingerprint", profile.path("catalog").path("revisionFingerprint").asText());
-    request.putObject("values").put("host", "127.0.0.1").put("senderId", analyzerId);
+    ObjectNode values = request.putObject("values").put("host", address);
+    if (senderId != null) values.put("senderId", senderId);
+    if (destination != null) values.put("outboundHost", destination);
     ObjectNode created = catalog.create(request);
     assertThat(created.path("readiness").path("ready").asBoolean()).isTrue();
     return created.path("connectionId").asText();

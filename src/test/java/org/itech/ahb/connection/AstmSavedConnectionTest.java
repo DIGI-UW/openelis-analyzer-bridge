@@ -147,6 +147,38 @@ class AstmSavedConnectionTest {
     assertThat(deliveries.poll(250, TimeUnit.MILLISECONDS)).isNull();
   }
 
+  /**
+   * The connection test reaches the listener from the Bridge's own address, which may be the saved
+   * analyzer's address too. Either way the test is not analyzer traffic and nothing is held for it.
+   */
+  @ParameterizedTest
+  @ValueSource(booleans = { true, false })
+  void testingAnActiveConnectionLeavesNothingInTheOutbox(boolean namedSender) throws Exception {
+    String id = createPeer("oe-gx", namedSender ? "GX-BENCH" : null);
+
+    JsonNode result = catalog.probe(
+      mapper
+        .createObjectNode()
+        .put("schemaVersion", "1.0")
+        .put("requestId", UUID.randomUUID().toString())
+        .put("connectionId", id)
+        .put("expectedConfigRevision", 1),
+      new AnalyzerConnectionProbe(
+        mapper,
+        Clock.systemUTC(),
+        new org.itech.ahb.connectivity.DefaultConnectionProbeExecutor(),
+        (protocol, port) -> listeners.isListening(port),
+        new AnalyzerListenerPorts(inbound, new ASTME138195ListenServerConfigurationProperties(), new MLLPConfig())
+      )
+    );
+
+    assertThat(result.path("status").asText()).isEqualTo("SUCCEEDED");
+    assertThat(result.path("checks").get(0).path("messageKey").asText()).isEqualTo("listener.ready");
+    assertThat(outbox.store.list(org.itech.ahb.outbox.OutboxQuery.all(100))).isEmpty();
+    assertThat(deliveries.poll(250, TimeUnit.MILLISECONDS)).isNull();
+    assertDelivery(id, "GX-AFTER-TEST");
+  }
+
   private String createPeer(String name, String sender) {
     ObjectNode request = mapper
       .createObjectNode()
