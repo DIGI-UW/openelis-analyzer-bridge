@@ -11,6 +11,7 @@ import org.hl7.fhir.r4.model.Quantity;
 import org.hl7.fhir.r4.model.Reference;
 import org.hl7.fhir.r4.model.StringType;
 import org.itech.ahb.fhir.FhirBundleBuilder.AnalyzerResult;
+import org.itech.ahb.profile.ResultReading;
 
 /**
  * Puts the parts the instrument reported on a record in the FHIR slot that exists for each (rules
@@ -41,8 +42,9 @@ final class RecordSlots {
     Observation.ObservationStatus.REGISTERED
   );
 
-  private static final java.util.regex.Pattern RANGE = java.util.regex.Pattern.compile(
-    "\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:\\sto\\s|-)\\s*(\\d+(?:[.,]\\d+)?)\\s*"
+  // A hyphen after a digit or decimal point separates bounds; a leading or exponent sign belongs to the number.
+  private static final java.util.regex.Pattern RANGE_SEPARATOR = java.util.regex.Pattern.compile(
+    "(?<=[0-9.,])(?:\\s+to\\s+|\\s*-\\s*)"
   );
 
   /**
@@ -50,21 +52,29 @@ final class RecordSlots {
    * "low to high" (Cepheid's ASTM reportable range) or "low-high" (HL7 OBX-7). What the range means
    * is the instrument's, so the reference range says only that the instrument reported it.
    */
-  private static Observation.ObservationReferenceRangeComponent range(String text, String units) {
+  private static Observation.ObservationReferenceRangeComponent range(
+    String text,
+    String units,
+    ResultReading reading
+  ) {
     Observation.ObservationReferenceRangeComponent range = new Observation.ObservationReferenceRangeComponent();
     range.setText(text);
     range.setType(new CodeableConcept().setText("Instrument-reported range"));
-    java.util.regex.Matcher limits = RANGE.matcher(text);
-    if (limits.matches()) {
-      range.setLow(limit(limits.group(1), units));
-      range.setHigh(limit(limits.group(2), units));
+    String[] limits = RANGE_SEPARATOR.split(text.trim(), 2);
+    if (limits.length == 2) {
+      String low = NumericValue.boundedDecimal(limits[0], reading);
+      String high = NumericValue.boundedDecimal(limits[1], reading);
+      if (low != null && high != null) {
+        range.setLow(limit(low, units));
+        range.setHigh(limit(high, units));
+      }
     }
     return range;
   }
 
   private static org.hl7.fhir.r4.model.SimpleQuantity limit(String number, String units) {
     org.hl7.fhir.r4.model.SimpleQuantity limit = new org.hl7.fhir.r4.model.SimpleQuantity();
-    limit.setValue(new BigDecimal(number.replace(',', '.')));
+    limit.setValue(new BigDecimal(number));
     if (units != null) {
       limit.setUnit(units);
     }
@@ -91,7 +101,7 @@ final class RecordSlots {
 
   private RecordSlots() {}
 
-  static void apply(Observation observation, AnalyzerResult result) {
+  static void apply(Observation observation, AnalyzerResult result, ResultReading reading) {
     RecordParts parts = result.parts();
     if (parts.status() != null) {
       observation.setStatus(STATUS.getOrDefault(parts.status(), Observation.ObservationStatus.UNKNOWN));
@@ -120,10 +130,10 @@ final class RecordSlots {
         observation.addInterpretation(call(parts.call()));
       }
     } else {
-      observation.setValue(new StringType(parts.call()));
+      observation.setValue(new StringType(parts.call() != null ? parts.call() : result.value()));
     }
     if (parts.range() != null) {
-      observation.addReferenceRange(range(parts.range(), result.units()));
+      observation.addReferenceRange(range(parts.range(), result.units(), reading));
     }
     parts.flags().forEach(flag -> observation.addInterpretation(flag(flag)));
     if (parts.assayName() != null) {
