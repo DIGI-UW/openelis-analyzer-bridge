@@ -74,10 +74,7 @@ public final class DefaultConnectionProbeExecutor
     int port,
     int timeoutMs
   ) {
-    long started = System.nanoTime();
-    Map<String, Object> args = networkArgs(host, port);
-    try (Socket socket = new Socket()) {
-      socket.connect(new InetSocketAddress(host, port), timeoutMs);
+    return connected(host, port, timeoutMs, (socket, started, args) -> {
       socket.setSoTimeout(timeoutMs);
       if ("ASTM".equals(protocol)) {
         return probeAstm(socket, started, args);
@@ -92,6 +89,33 @@ public final class DefaultConnectionProbeExecutor
         started,
         args
       );
+    });
+  }
+
+  @Override
+  public ProbeCheck probeAccepting(String host, int port, int timeoutMs) {
+    return connected(host, port, timeoutMs, (socket, started, args) ->
+      check("REMOTE_PROTOCOL", "PASSED", "remote.accepting", started, args)
+    );
+  }
+
+  @FunctionalInterface
+  private interface Session {
+    ProbeCheck run(Socket socket, long started, Map<String, Object> args)
+      throws IOException;
+  }
+
+  private static ProbeCheck connected(
+    String host,
+    int port,
+    int timeoutMs,
+    Session session
+  ) {
+    long started = System.nanoTime();
+    Map<String, Object> args = networkArgs(host, port);
+    try (Socket socket = new Socket()) {
+      socket.connect(new InetSocketAddress(host, port), timeoutMs);
+      return session.run(socket, started, args);
     } catch (SocketTimeoutException exception) {
       return check(
         "REMOTE_PROTOCOL",

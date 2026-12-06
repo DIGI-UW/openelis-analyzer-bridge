@@ -7,6 +7,9 @@ public interface ConnectionProbeExecutor {
 
   ProbeCheck probeRemote(String protocol, String host, int port, int timeoutMs);
 
+  /** Whether a TCP connection to the port is accepted; nothing is sent on it. */
+  ProbeCheck probeAccepting(String host, int port, int timeoutMs);
+
   /** Whether the analyzer's host answers at all, for an analyzer that opens the connection itself. */
   ProbeCheck probeHost(String host, int timeoutMs);
 
