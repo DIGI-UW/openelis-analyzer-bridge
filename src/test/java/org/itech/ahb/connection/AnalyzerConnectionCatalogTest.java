@@ -1049,6 +1049,38 @@ class AnalyzerConnectionCatalogTest {
     }
   }
 
+  @Test
+  void aFileDirectoryFieldListsTheFoldersTheBridgeAccepts() throws Exception {
+    Path imports = java.nio.file.Files.createDirectories(temporaryDirectory.resolve("imports"));
+    Path drops = java.nio.file.Files.createDirectories(temporaryDirectory.resolve("drops"));
+    org.itech.ahb.file.FileConfig config = new org.itech.ahb.file.FileConfig();
+    config.setImportRoots(List.of(imports.toString(), drops.toString()));
+    org.itech.ahb.file.FileWatcher watcher = new org.itech.ahb.file.FileWatcher(config, null, null);
+    try {
+      var runtime = new BridgeAnalyzerConnectionRuntime(new AnalyzerRuntimeRegistry(), watcher, null, null);
+      AnalyzerConnectionCatalog catalog = catalog(UUID::randomUUID, runtime);
+
+      ObjectNode file = catalog.create(
+        createRequest(profiles.require("hain-fluorocycler-xt", 1).profile(), "allowed-file", "oe-allowed-file")
+      );
+      assertThat(field(file, "directory").path("allowedRoots"))
+        .extracting(JsonNode::asText)
+        .containsExactly(imports.toString(), drops.toString());
+      file.path("fields").forEach(other -> {
+        if (!"directory".equals(other.path("key").asText())) {
+          assertThat(other.has("allowedRoots")).as(other.path("key").asText()).isFalse();
+        }
+      });
+
+      ObjectNode astm = catalog.create(
+        createRequest(profiles.require("cepheid-genexpert-astm", 1).profile(), "allowed-astm", "oe-allowed-astm")
+      );
+      astm.path("fields").forEach(other -> assertThat(other.has("allowedRoots")).isFalse());
+    } finally {
+      watcher.stop();
+    }
+  }
+
   private AnalyzerConnectionCatalog catalog(java.util.function.Supplier<UUID> ids) {
     return catalog(profiles, ids);
   }
