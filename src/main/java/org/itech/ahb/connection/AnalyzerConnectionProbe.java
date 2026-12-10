@@ -144,7 +144,11 @@ public final class AnalyzerConnectionProbe {
         return missing("LISTENER", "listener.configuration.missing");
       }
       if (currentRuntimeMatchesConfiguration(connection)) {
-        ProbeCheck protocolCheck = executor.probeRemote(protocol, "127.0.0.1", port, timeout(values));
+        // MLLP has no exchange short of a message, and the listener holds every message it
+        // receives; an accepted connection is the readiness proof that leaves nothing behind.
+        ProbeCheck protocolCheck = "HL7".equals(protocol)
+          ? executor.probeAccepting("127.0.0.1", port, timeout(values))
+          : executor.probeRemote(protocol, "127.0.0.1", port, timeout(values));
         return protocolCheck.status().equals("PASSED")
           ? new ProbeCheck("LISTENER", "PASSED", "listener.ready", protocolCheck.responseTimeMs(), Map.of("port", port))
           : new ProbeCheck(
@@ -166,7 +170,7 @@ public final class AnalyzerConnectionProbe {
   }
 
   private ProbeCheck remoteCheck(ObjectNode profile, ObjectNode values) {
-    String host = text(values, "host");
+    String host = AnalyzerOutboundEndpoint.resolveHost(profile, values);
     if (host == null) return missing("REMOTE_PROTOCOL", "remote.configuration.missing");
     AnalyzerOutboundEndpoint.ResolvedPort destination;
     try {
