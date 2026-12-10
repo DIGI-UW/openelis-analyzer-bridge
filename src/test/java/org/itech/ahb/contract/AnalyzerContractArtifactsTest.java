@@ -379,6 +379,19 @@ class AnalyzerContractArtifactsTest {
   }
 
   @Test
+  @DisplayName("the folders a field's value must lie under are absolute paths")
+  void allowedRootsAreAbsolutePaths() throws IOException {
+    JsonNode connection = fixture("analyzer-connection.json");
+    var field = (com.fasterxml.jackson.databind.node.ObjectNode) connection.path("fields").get(0);
+
+    field.putArray("allowedRoots").add("/data/analyzer-imports");
+    assertTrue(validationMessages("analyzer-connection.schema.json", connection).isEmpty());
+
+    field.putArray("allowedRoots").add("analyzer-imports");
+    assertFalse(validationMessages("analyzer-connection.schema.json", connection).isEmpty());
+  }
+
+  @Test
   @DisplayName("normalized traffic rejects loss of raw analyzer code or value")
   void normalizedTrafficRequiresRawContext() throws IOException {
     JsonNode withoutRawCode = fixture("normalized-known-test.fhir.json").deepCopy();
