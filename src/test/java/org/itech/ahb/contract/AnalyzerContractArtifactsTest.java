@@ -387,7 +387,19 @@ class AnalyzerContractArtifactsTest {
     field.putArray("allowedRoots").add("/data/analyzer-imports");
     assertTrue(validationMessages("analyzer-connection.schema.json", connection).isEmpty());
 
+    field.putArray("allowedRoots").add("C:\\data\\imports");
+    assertTrue(validationMessages("analyzer-connection.schema.json", connection).isEmpty());
+
+    field.putArray("allowedRoots").add("C:/data/imports");
+    assertTrue(validationMessages("analyzer-connection.schema.json", connection).isEmpty());
+
+    field.putArray("allowedRoots").add("\\\\server\\share\\imports");
+    assertTrue(validationMessages("analyzer-connection.schema.json", connection).isEmpty());
+
     field.putArray("allowedRoots").add("analyzer-imports");
+    assertFalse(validationMessages("analyzer-connection.schema.json", connection).isEmpty());
+
+    field.putArray("allowedRoots").add("C:data\\imports");
     assertFalse(validationMessages("analyzer-connection.schema.json", connection).isEmpty());
   }
 

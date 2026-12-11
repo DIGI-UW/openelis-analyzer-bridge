@@ -679,9 +679,9 @@ public class FileResultParser {
             for (int i = skipRows; i < scanEnd; i++) {
                 String line = allLines[i];
                 if (line == null || line.isBlank()) continue;
-                int firstDelim = line.indexOf(delimChar);
-                String firstField = (firstDelim >= 0) ? line.substring(0, firstDelim) : line;
-                if (layout.headerMarker().equals(firstField.trim())) {
+                String firstField = extractFirstCsvField(line, delimChar);
+                if (layout.headerMarker().equals(firstField)) {
+                    // Intentionally keep scanning so multi-section CSVs (e.g., QuantStudio) pick the last matching header.
                     headerLineIndex = i;
                 }
             }
@@ -765,6 +765,33 @@ public class FileResultParser {
             log.error("FileResultParser.parseCsv: failed to parse CSV: {}", e.getMessage(), e);
             return null;
         }
+    }
+
+    /**
+     * Extract and unquote the first field of a CSV line for header-marker matching.
+     */
+    private static String extractFirstCsvField(String line, char delimChar) {
+        CSVFormat singleLineFormat = CSVFormat.DEFAULT.builder()
+                .setDelimiter(delimChar)
+                .setTrim(true)
+                .build();
+        try (StringReader reader = new StringReader(line)) {
+            for (CSVRecord record : singleLineFormat.parse(reader)) {
+                if (record.size() > 0) {
+                    String first = record.get(0);
+                    return first != null ? first.trim() : "";
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            // Metadata lines before the header may contain unescaped quotes; fall back to raw split.
+        }
+        int firstDelim = line.indexOf(delimChar);
+        String firstField = (firstDelim >= 0) ? line.substring(0, firstDelim) : line;
+        String trimmed = firstField.trim();
+        if (trimmed.length() >= 2 && trimmed.startsWith("\"") && trimmed.endsWith("\"")) {
+            trimmed = trimmed.substring(1, trimmed.length() - 1).replace("\"\"", "\"").trim();
+        }
+        return trimmed;
     }
 
     /**

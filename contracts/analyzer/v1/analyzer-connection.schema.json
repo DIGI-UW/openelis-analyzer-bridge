@@ -221,7 +221,7 @@
         "allowedRoots": {
           "description": "Absolute folders the value must lie under, as this Bridge is configured.",
           "type": "array",
-          "items": { "type": "string", "pattern": "^/" }
+          "items": { "type": "string", "pattern": "^(/|[A-Za-z]:[/\\\\]|\\\\\\\\)" }
         }
       },
       "allOf": [
