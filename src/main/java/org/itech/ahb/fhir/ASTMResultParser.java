@@ -79,7 +79,7 @@ public class ASTMResultParser {
 
             switch (segment) {
                 case "O" -> {
-                    accession = extractAccessionNumber(line);
+                    accession = specimenIdOf(line, parts);
                     String[] fields = line.split(Pattern.quote(FIELD_DELIMITER));
                     Map<String, String> fieldValues = new HashMap<>();
                     for (int i = 0; i < fields.length; i++) {
@@ -260,6 +260,60 @@ public class ASTMResultParser {
         int pos = line.indexOf(FIELD_DELIMITER);
         if (pos > 0) return line.substring(0, pos);
         return line.length() > 0 ? line.substring(0, 1) : "";
+    }
+
+    /**
+     * The samples an ASTM message carries, each as the lines to read it from. A message may carry
+     * several samples, each under its own O record (OGC-1685: the Bruker MALDI Biotyper sends a
+     * target's samples in one message, BD EpiCenter several O records). Each sample is read on its
+     * own, behind the message's header and the patient record before it, so its results keep its
+     * own specimen ID instead of the last one's. Consecutive O records of one specimen and one
+     * patient record are one sample. A message with one sample is returned as it came.
+     */
+    public static List<List<String>> sampleGroups(List<String> lines, AstmResultParts parts) {
+        List<String> header = new ArrayList<>();
+        List<List<String>> groups = new ArrayList<>();
+        String patient = null;
+        boolean patientChanged = false;
+        String specimen = null;
+        for (String line : lines) {
+            String segment = getSegmentType(line);
+            if ("P".equals(segment)) {
+                patient = line;
+                patientChanged = true;
+                continue;
+            }
+            if ("O".equals(segment)) {
+                String specimenId = specimenIdOf(line, parts);
+                if (groups.isEmpty() || patientChanged || !Objects.equals(specimenId, specimen)) {
+                    List<String> group = new ArrayList<>(header);
+                    if (patient != null) {
+                        group.add(patient);
+                    }
+                    groups.add(group);
+                    specimen = specimenId;
+                    patientChanged = false;
+                }
+            }
+            (groups.isEmpty() ? header : groups.get(groups.size() - 1)).add(line);
+        }
+        return groups.size() > 1 ? groups : List.of(lines);
+    }
+
+    /**
+     * The specimen ID an O record carries: where the profile's {@code specimenId} part says, else
+     * in O.3. A part naming a whole field is read up to its first component, as O.3 is (OGC-1685:
+     * the Sysmex XN-L sends its sample number in O.4.3).
+     */
+    static String specimenIdOf(String orderRecord, AstmResultParts parts) {
+        if (parts.specimenId() == null) {
+            return extractAccessionNumber(orderRecord);
+        }
+        AstmResultParts.Field part = parts.specimenId().component() == 0
+                ? parts.specimenId().withComponent(1)
+                : parts.specimenId();
+        String specimenId = part.read(orderRecord.split(Pattern.quote(FIELD_DELIMITER), -1));
+        return specimenId.isEmpty() ? null : specimenId;
     }
 
     /**

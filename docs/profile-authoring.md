@@ -35,7 +35,7 @@ the value translations.
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `test_code`          | the code the vendor suggests; a connection may override it                                                                                            |
 | `loinc`              | the standard LOINC code of the test; shorthand for a `http://loinc.org` entry in `codings`                                                            |
-| `codings`            | the codes that name the OpenELIS test, as `{system, code, display}`, in any system; a test has `loinc`, `codings` or both, and at most one LOINC code |
+| `codings`            | the codes that name the OpenELIS test, as `{system, code, display}`, in any system; at most one LOINC code in all |
 | `result_type`        | `quantitative`, `qualitative` or `text`; required                                                                                                     |
 | `unit`               | the unit the instrument sends                                                                                                                         |
 | `values`             | the raw values of a categorical test, exactly as the instrument sends them                                                                            |
@@ -56,6 +56,11 @@ A coding's `system` is a standard system's URI (LOINC `http://loinc.org`, SNOMED
 identifier a distro catalog names its own concepts by. A profile shipped with the Bridge cites
 standard systems only; a distro's own profile may also cite its catalog's system. OpenELIS binds a
 coding to the test or answer that carries the same `(system, code)`.
+
+A test needs no coding. Test catalogs differ between laboratories, so a profile ships every code
+its instrument documents. A test that has a real standard code carries it, and OpenELIS then
+suggests the match. A test without one is listed for the laboratory to map when it verifies the
+analyzer.
 
 ### A quantitative result with a call
 
@@ -190,6 +195,10 @@ Under `resultRecordSelection` `ALL` every R record is a result, and a record
 with neither a call, a number nor an off-scale limit is skipped. A record with only an off-scale
 flag and a range (a below-range log line: no value, `<`, `1.60 to 7.00`) is that limit, `<1.60`. A record that names its assay is the main result, so
 its analyte field is read as a result name and not as a sub-identity.
+
+The specimen ID is read from O.3 up to its first component. An instrument that sends it elsewhere
+needs `specimenId`: the Sysmex XN-L sends the sample number in `O.4.3`. A `specimenId` that names a
+whole field is read up to its first component, as O.3 is.
 
 Some assays leave the `testCode` component empty and put the panel's code in component 2 of the
 same field (GeneXpert MTB/RIF Ultra, MTB/XDR and HIV-1 Qual XC). When the profile declares
