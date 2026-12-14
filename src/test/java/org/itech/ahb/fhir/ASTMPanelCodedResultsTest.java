@@ -2,7 +2,11 @@ package org.itech.ahb.fhir;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.List;
 import org.itech.ahb.fhir.FhirBundleBuilder.AnalyzerResult;
 import org.itech.ahb.fhir.HL7ResultParser.ParsedResults;
@@ -12,6 +16,7 @@ import org.itech.ahb.profile.PackagedProfiles;
 import org.itech.ahb.profile.ResultReading;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 
 /**
  * Xpert MTB/RIF Ultra, Xpert MTB/XDR and Xpert HIV-1 Qual XC send each main result with R.3.4 empty,
@@ -136,6 +141,67 @@ class ASTMPanelCodedResultsTest {
     AnalyzerResult unread = parsed.results().get(0);
     assertThat(unread.testCode()).isEqualTo("^^^^Xpert MTB-RIF Ultra^4^MTB^");
     assertThat(unread.parts().call()).isEqualTo("DETECTED LOW");
+  }
+
+  @Test
+  void aRecordDeliveredUnderItsWholeTestFieldKeepsToTheLengthOfACode() {
+    String longName = "X".repeat(300);
+    ParsedResults parsed = parse(
+      order("TB-1791-4") +
+      "R|1|^^^^" + longName + "^4^MTB^|DETECTED LOW^|||||F||<None>|20261209101500|20261209114000|GX-CPHL\r" +
+      "L|1|N\r"
+    );
+
+    assertThat(parsed.results().get(0).testCode()).hasSize(255).startsWith("^^^^XXX");
+  }
+
+  @Test
+  void aProfileThatDoesNotLocateTheAssayOrTheNameStillKeepsMainResultsApart() {
+    ObjectNode profile = PackagedProfiles.load(new ObjectMapper(), "cepheid-genexpert-astm");
+    ObjectNode resultParts = (ObjectNode) profile.path("configDefaults").path("extractionOverrides").path("resultParts");
+    resultParts.remove("assayName");
+    resultParts.remove("analyte");
+    ParsedResults parsed = ASTMResultParser.parseRaw(
+      order("TB-1791-5") +
+      "R|1|^MTB-RIF_ULTRA^^^Xpert MTB-RIF Ultra^4^MTB^|DETECTED LOW^|||||F||<None>|20261209101500|20261209114000|GX-CPHL\r" +
+      "R|2|^MTB-RIF_ULTRA^^^Xpert MTB-RIF Ultra^4^MTB Trace^|NOT DETECTED^|||||F||<None>|20261209101500|20261209114000|GX-CPHL\r" +
+      "R|3|^MTB-RIF_ULTRA^^^Xpert MTB-RIF Ultra^4^RIF Resistance^|NOT DETECTED^|||||F||<None>|20261209101500|20261209114000|GX-CPHL\r" +
+      "L|1|N\r",
+      ControlResultRecognition.none(),
+      AstmResultRecordSelection.all(),
+      ResultReading.fromProfile(profile)
+    );
+
+    assertThat(parsed.results()).extracting(AnalyzerResult::testCode).containsExactly(
+      "^MTB-RIF_ULTRA^^^Xpert MTB-RIF Ultra^4^MTB^",
+      "^MTB-RIF_ULTRA^^^Xpert MTB-RIF Ultra^4^MTB Trace^",
+      "^MTB-RIF_ULTRA^^^Xpert MTB-RIF Ultra^4^RIF Resistance^"
+    );
+  }
+
+  @Test
+  void aValueBeforeAnyOrderRecordIsLoggedRatherThanLostSilently() {
+    Logger logger = (Logger) LoggerFactory.getLogger(ASTMResultParser.class);
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    logger.addAppender(appender);
+    try {
+      ParsedResults parsed = ASTMResultParser.parseRaw(
+        "H|@^\\|URM-1791||GeneXpert PC^GeneXpert^6.5|||||GX||P|1394-97|20261209114500\r" +
+        "R|1|^MTB-RIF_ULTRA^^^Xpert MTB-RIF Ultra^4^MTB^|DETECTED LOW^|||||F||<None>|20261209101500|20261209114000|GX-CPHL\r" +
+        "L|1|N\r",
+        ControlResultRecognition.none(),
+        AstmResultRecordSelection.all(),
+        reading
+      );
+
+      assertThat(parsed).isNull();
+      assertThat(appender.list)
+        .extracting(ILoggingEvent::getFormattedMessage)
+        .anyMatch(message -> message.contains("no order record with a specimen ID"));
+    } finally {
+      logger.detachAppender(appender);
+    }
   }
 
   private static String order(String specimen) {
