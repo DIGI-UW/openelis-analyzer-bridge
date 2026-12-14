@@ -242,14 +242,46 @@ public class ASTMResultParser {
     private static SampleFlags.Reported flagOf(String[] fields, AstmResultParts parts, ResultReading reading) {
         String value = AstmResultParts.read(parts.call(), fields);
         if (value.isEmpty()) value = AstmResultParts.read(parts.number(), fields);
-        String assayName = AstmResultParts.read(parts.assayName(), fields);
-        String analyte = assayName.isEmpty() ? AstmResultParts.read(parts.analyte(), fields) : "";
-        String complement = AstmResultParts.read(parts.complement(), fields);
-        String subIdentity = complement.isEmpty() ? analyte : analyte + "&" + complement;
-        SampleFlags.Reported part = subIdentity.isEmpty() ? null : reading.sampleFlags().read(subIdentity, null, value);
+        Identity identity = Identity.of(fields, parts);
+        SampleFlags.Reported part = identity.subIdentity().isEmpty()
+                ? null
+                : reading.sampleFlags().read(identity.subIdentity(), null, value);
         return part != null
                 ? part
-                : reading.sampleFlags().read(AstmResultParts.read(parts.testCode(), fields), assayName, value);
+                : reading.sampleFlags().read(identity.testCode(), identity.assayName(), value);
+    }
+
+    /**
+     * The test and the part of it an R record reports. A record names its test in the profile's test
+     * code part; a record that names its assay is the assay's main result, and its analyte part is not
+     * part of its identity.
+     *
+     * <p>Xpert MTB/RIF Ultra, MTB/XDR and HIV-1 Qual XC instead send a main result with its test code
+     * part empty, the panel's code in component 2 of that field and the result's name (MTB, RIF
+     * Resistance, HIV-1) in the analyte part (OGC-1791). Such a result is coded by its name, as Xpert
+     * MTB/RIF codes its results (MTB, RIF) under its panel code. Each main result then has an identity
+     * of its own, apart from the panel's detail lines, which use the same names under the panel's code
+     * (HIV-1 Qual's HIV-1 line). A record with an empty test code part that names no assay or no result
+     * is coded by its panel code, as {@link #extractTestCode} reads a record without parts. A record
+     * coded in its usual part keeps the identity it always had.
+     */
+    private record Identity(String testCode, String subIdentity, String assayName) {
+        private static final int PANEL_CODE_COMPONENT = 2;
+
+        static Identity of(String[] fields, AstmResultParts parts) {
+            String assayName = AstmResultParts.read(parts.assayName(), fields);
+            String analyte = AstmResultParts.read(parts.analyte(), fields);
+            String complement = AstmResultParts.read(parts.complement(), fields);
+            String testCode = AstmResultParts.read(parts.testCode(), fields);
+            if (testCode.isEmpty() && parts.testCode().component() > PANEL_CODE_COMPONENT) {
+                String panelCode = parts.testCode().withComponent(PANEL_CODE_COMPONENT).read(fields);
+                boolean namedMainResult = !panelCode.isEmpty() && !assayName.isEmpty() && !analyte.isEmpty();
+                testCode = namedMainResult ? analyte : panelCode;
+            }
+            String part = assayName.isEmpty() ? analyte : "";
+            String subIdentity = complement.isEmpty() ? part : part + "&" + complement;
+            return new Identity(testCode, subIdentity, assayName);
+        }
     }
 
     private static String getSegmentType(String line) {
@@ -290,11 +322,13 @@ public class ASTMResultParser {
         }
 
         String testCode = extractTestCode(fields);
-        if (testCode == null || testCode.isEmpty()) return null;
-
         String value = cleanResultValue(
                 fields.length > R_VALUE_FIELD ? fields[R_VALUE_FIELD] : "");
         if (value == null || value.isEmpty()) return null;
+        if (testCode == null || testCode.isEmpty()) {
+            log.warn("ASTM result record {} has a value but no test code; it cannot be delivered", field(fields, 1));
+            return null;
+        }
 
         String units = fields.length > R_UNITS_FIELD ? fields[R_UNITS_FIELD].trim() : "";
         String timestamp = testTime(fields);
@@ -312,7 +346,10 @@ public class ASTMResultParser {
 
     /**
      * Parse one R record into every part the profile locates on it. A record with neither a
-     * call nor a number says nothing, so it is not a result.
+     * call nor a number says nothing, so it is not a result. A record with a value but no test code
+     * where the profile or component 2 puts one is logged and delivered under its whole test field,
+     * which no mapping names, so it is held for the lab to see rather than lost (OGC-1791); one
+     * whose test field is blank has nothing to be held under and is logged only.
      */
     static AnalyzerResult parseResultRecord(
             String resultRecord, AstmResultRecordSelection resultRecordSelection, AstmResultParts parts,
@@ -321,17 +358,25 @@ public class ASTMResultParser {
             return null;
         }
         String[] fields = resultRecord.split(Pattern.quote(FIELD_DELIMITER), -1);
-        String testCode = AstmResultParts.read(parts.testCode(), fields);
         String call = AstmResultParts.read(parts.call(), fields);
         String number = AstmResultParts.read(parts.number(), fields);
-        if (testCode.isEmpty() || (call.isEmpty() && number.isEmpty())) {
+        if (call.isEmpty() && number.isEmpty()) {
             return null;
         }
-        String assayName = AstmResultParts.read(parts.assayName(), fields);
-        // A record that names its assay is the main result: its analyte field is a result name.
-        String analyte = assayName.isEmpty() ? AstmResultParts.read(parts.analyte(), fields) : "";
-        String complement = AstmResultParts.read(parts.complement(), fields);
-        String subIdentity = complement.isEmpty() ? analyte : analyte + "&" + complement;
+        Identity identity = Identity.of(fields, parts);
+        String testCode = identity.testCode();
+        if (testCode.isEmpty()) {
+            testCode = field(fields, R_TEST_ID_FIELD);
+            if (testCode.isEmpty()) {
+                log.warn("ASTM result record {} has a value but no test field; it cannot be delivered",
+                        field(fields, 1));
+                return null;
+            }
+            log.warn("ASTM result record {} has no test code where the profile reads it; delivered as {} to be held",
+                    field(fields, 1), testCode);
+        }
+        String assayName = identity.assayName();
+        String subIdentity = identity.subIdentity();
         String range = AstmResultParts.read(parts.range(), fields);
         String flag = AstmResultParts.read(parts.flag(), fields);
         boolean offScale = flag.equals("<") || flag.equals(">");
