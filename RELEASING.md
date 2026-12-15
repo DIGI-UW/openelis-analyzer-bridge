@@ -20,6 +20,14 @@ fires, no versioned image exists for anyone to pin.
 
 4. **Confirm the image.** `docker pull itechuw/openelis-analyzer-bridge:<version>`.
 
+5. **Prepare the standalone release archive.** The test workflow packages a
+   development candidate. For a release, extract its archive, set the default
+   image in `docker-compose.yml` to the new version's verified multi-platform
+   digest and replace the candidate notice in `docs/standalone.md` with the
+   version and digest. Repeat clean installation and delivery checks before
+   attaching the resulting zip to the release. Include only the files listed
+   in the workflow. Never distribute a site's `.env`, imports or state volume.
+
 ## What publishing moves
 
 `docker-build-master.yml` pushes the versioned tag **and force-moves `:latest`** on

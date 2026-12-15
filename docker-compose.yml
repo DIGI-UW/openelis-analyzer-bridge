@@ -6,26 +6,31 @@ x-logging: &local-logging
 
 services:
   openelis-analyzer-bridge:
-    container_name: openelis-analyzer-bridge
-    image: itechuw/openelis-analyzer-bridge:latest
-    pull_policy: always
+    image: ${BRIDGE_IMAGE:-itechuw/openelis-analyzer-bridge@sha256:a81acb60274a7f24fc2bb75bce5390a6040d295dc767f7e9d31d39a09d8284ec}
+    restart: unless-stopped
     ports:
-      - "8442:8443"     # HTTPS API endpoint
-      - "12000:12001"   # Shared ASTM LIS1-A listener
-      - "12010:12011"   # Shared ASTM E1381-95 listener
-      - "2575:2575"     # Shared HL7 MLLP listener (when org.itech.ahb.mllp.enabled)
+      - "${BRIDGE_BIND_ADDRESS:-127.0.0.1}:${BRIDGE_HTTPS_PORT:-8442}:8443"     # HTTPS API endpoint
+      - "${BRIDGE_BIND_ADDRESS:-127.0.0.1}:${BRIDGE_ASTM_PORT:-12000}:12001"   # Shared ASTM LIS1-A listener
+      - "${BRIDGE_BIND_ADDRESS:-127.0.0.1}:${BRIDGE_LEGACY_ASTM_PORT:-12010}:12011"   # Shared ASTM E1381-95 listener
+      - "${BRIDGE_BIND_ADDRESS:-127.0.0.1}:${BRIDGE_MLLP_PORT:-2575}:2575"     # Shared HL7 MLLP listener (when org.itech.ahb.mllp.enabled)
     volumes:
-      - ./configuration.yml:/app/configuration.yml
+      - ./configuration.yml:/app/configuration.yml:ro
       - bridge-data:/data/openelis-analyzer-bridge
-      # File watcher directories (uncomment if bridge.file.enabled=true)
-      # - /path/to/analyzer-import:/data/analyzer-imports:ro
+      - type: bind
+        source: ${BRIDGE_IMPORT_DIRECTORY:-./imports}
+        target: /data/analyzer-imports
+        read_only: true
+        bind:
+          create_host_path: false
     # Serial device passthrough for active RS-232 analyzer connections.
     # devices:
     #   - /dev/ttyUSB0:/dev/ttyUSB0
     environment:
       LOGGING_LEVEL_ORG_ITECH: INFO
-      # Pair OpenELIS with this code; without it the Bridge logs a generated one at each start.
-      # BRIDGE_PAIRING_CODE: ${BRIDGE_PAIRING_CODE}
+      ORG_ITECH_AHB_FORWARD_HTTP_SERVER_URI: "${OPENELIS_URL:?Set OPENELIS_URL to the OpenELIS HTTPS base URL in .env}"
+      BRIDGE_PAIRING_CODE: "${BRIDGE_PAIRING_CODE:-}"
+      BRIDGE_FILE_IMPORT_ROOTS: /data/analyzer-imports
+      ORG_ITECH_AHB_MLLP_ENABLED: "${MLLP_ENABLED:-false}"
     logging: *local-logging
     healthcheck:
       test: ["CMD", "/app/healthcheck.sh"]

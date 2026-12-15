@@ -18,6 +18,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Validate standalone Compose inputs
+        run: |
+          cp .env.example .env
+          mkdir -p imports
+          if docker compose config --quiet; then
+            echo "Expected an error without OPENELIS_URL"
+            exit 1
+          fi
+          export OPENELIS_URL=https://lis.example.org/api/OpenELIS-Global
+          export BRIDGE_ASTM_PORT=12051
+          docker compose config --format json | jq -e '
+            .services["openelis-analyzer-bridge"] |
+            (.image | test("@sha256:[0-9a-f]{64}$")) and
+            (.ports | all(.host_ip == "127.0.0.1")) and
+            .environment.ORG_ITECH_AHB_FORWARD_HTTP_SERVER_URI == env.OPENELIS_URL and
+            any(.ports[]; .target == 12001 and .published == "12051") and
+            any(.volumes[]; .target == "/data/analyzer-imports" and .read_only == true)'
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -40,6 +57,19 @@ jobs:
 
       - name: Run tests with virtual serial ports
         run: bash scripts/docker-serial-test-entrypoint.sh clean test
+
+      - name: Package the standalone candidate
+        run: |
+          git archive --format=zip --prefix=analyzer-bridge/ --output=target/analyzer-bridge-standalone.zip HEAD \
+            docker-compose.yml configuration.yml .env.example docs/standalone.md examples/quantstudio-demo.xlsx LICENSE.md
+          unzip -t target/analyzer-bridge-standalone.zip
+
+      - name: Save standalone candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: analyzer-bridge-standalone
+          path: target/analyzer-bridge-standalone.zip
+          if-no-files-found: error
 
       - name: Generate test report
         if: always()
