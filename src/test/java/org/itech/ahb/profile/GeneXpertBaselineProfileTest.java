@@ -170,9 +170,9 @@ class GeneXpertBaselineProfileTest {
   }
 
   @Test
-  void revisionTwoKeepsThePanelAndSeparatesTargetsEvenWhenTheirReadingsAgree() throws Exception {
-    ObjectNode updated = PackagedProfiles.load(objectMapper, "cepheid-genexpert-astm-v2", "cepheid-genexpert-astm");
-    JsonNode assay = java.util.stream.StreamSupport.stream(updated.path("default_test_mappings").spliterator(), false)
+  void theBaselineKeepsThePanelAndSeparatesTargetsEvenWhenTheirReadingsAgree() throws Exception {
+    ObjectNode baseline = profile();
+    JsonNode assay = java.util.stream.StreamSupport.stream(baseline.path("default_test_mappings").spliterator(), false)
       .filter(test -> "SARSCOV2".equals(test.path("test_code").asText()))
       .findFirst()
       .orElseThrow();
@@ -190,23 +190,8 @@ class GeneXpertBaselineProfileTest {
     assertThat(assay.at("/value_codes/PRESUMPTIVE POS/0/code").asText()).isEqualTo("LA31317-3");
     assertThat(assay.at("/value_codes/POSITIVE/0/code").asText()).isEqualTo("LA6576-8");
 
-    ResultReading reading = ResultReading.fromProfile(updated, objectMapper.createObjectNode());
-    String message = String.join(
-      "\r",
-      "H|@^\\|||GeneXpert|||||LIS||P|1394-97",
-      "P|1",
-      "O|1|DEMO-1||^^^SARSCOV2|R",
-      "R|1|^^^SARSCOV2^Xpert Xpress SARS-CoV-2^1^^|NEGATIVE^",
-      "R|2|^^^SARSCOV2^^^E^|NEG^",
-      "R|3|^^^SARSCOV2^^^E^Ct|^0.0",
-      "R|4|^^^SARSCOV2^^^E^EndPt|^2.0",
-      "R|5|^^^SARSCOV2^^^N2^|NEG^",
-      "R|6|^^^SARSCOV2^^^N2^Ct|^0.0",
-      "R|7|^^^SARSCOV2^^^N2^EndPt|^-5.0",
-      "R|8|^^^SARSCOV2^^^SPC^|PASS^",
-      "L|1|N",
-      ""
-    );
+    ResultReading reading = ResultReading.fromProfile(baseline, objectMapper.createObjectNode());
+    String message = Files.readString(EXAMPLES.resolve("xpress-negative.astm"), StandardCharsets.UTF_8);
     ParsedResults parsed = ASTMResultParser.parseRaw(
       message,
       ControlResultRecognition.none(),

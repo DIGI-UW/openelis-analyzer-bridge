@@ -5,8 +5,10 @@ declares, its result types, units and components, how it recognises control resu
 connection defaults. It names no OpenELIS test, answer label, specimen or lab unit. The contract is
 `contracts/analyzer/v1/analyzer-profile.schema.json`; a profile that sets `"schemaVersion": "2.0"`
 is held to the rules below, and every profile written here (new, duplicated or updated) is 2.0.
-Earlier revisions of a shipped profile stay as they were published, because a revision never
-changes.
+Core currently ships one baseline per profile. A distribution can select its
+[own complete set](../README.md#a-distros-profile-set). Keep every revision
+needed by its saved connections. See [Ship a profile](#ship-a-profile) for
+when to update the baseline or introduce a new revision.
 
 ## Start from a template
 

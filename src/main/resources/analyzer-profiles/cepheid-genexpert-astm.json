@@ -251,8 +251,14 @@
       "loinc": "94500-6",
       "result_type": "qualitative",
       "test_name_hint": "SARS-CoV-2",
-      "values": ["POSITIVE", "NEGATIVE", "INVALID"],
+      "values": ["POSITIVE", "NEGATIVE", "INVALID", "PRESUMPTIVE POS"],
       "value_codes": {
+        "PRESUMPTIVE POS": [
+          {
+            "system": "http://loinc.org",
+            "code": "LA31317-3"
+          }
+        ],
         "POSITIVE": [
           {
             "system": "http://loinc.org",
@@ -293,6 +299,12 @@
         ]
       },
       "translations": {
+        "PRESUMPTIVE POS": [
+          "PRESUMPTIVE POSIT",
+          "ПРЕДПОЛОЖИТЕЛЬНО ПОЛ",
+          "PRADUGA POS",
+          "PRZYPUSZCZALNEGO"
+        ],
         "POSITIVE": [
           "POSITIF",
           "POSITIV",
@@ -413,6 +425,104 @@
           "label": "SARS-CoV-2 EndPt",
           "result_type": "quantitative",
           "sub_identity": "SARS-CoV-2&EndPt"
+        },
+        {
+          "code": "E",
+          "label": "E",
+          "result_type": "qualitative",
+          "sub_identity": "E",
+          "values": ["POS", "NEG"],
+          "value_codes": {
+            "POS": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA6576-8"
+              },
+              {
+                "system": "http://snomed.info/sct",
+                "code": "10828004"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "703"
+              }
+            ],
+            "NEG": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA6577-6"
+              },
+              {
+                "system": "http://snomed.info/sct",
+                "code": "260385009"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "664"
+              }
+            ]
+          }
+        },
+        {
+          "code": "E Ct",
+          "label": "E Ct",
+          "result_type": "quantitative",
+          "sub_identity": "E&Ct"
+        },
+        {
+          "code": "E EndPt",
+          "label": "E EndPt",
+          "result_type": "quantitative",
+          "sub_identity": "E&EndPt"
+        },
+        {
+          "code": "N2",
+          "label": "N2",
+          "result_type": "qualitative",
+          "sub_identity": "N2",
+          "values": ["POS", "NEG"],
+          "value_codes": {
+            "POS": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA6576-8"
+              },
+              {
+                "system": "http://snomed.info/sct",
+                "code": "10828004"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "703"
+              }
+            ],
+            "NEG": [
+              {
+                "system": "http://loinc.org",
+                "code": "LA6577-6"
+              },
+              {
+                "system": "http://snomed.info/sct",
+                "code": "260385009"
+              },
+              {
+                "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+                "code": "664"
+              }
+            ]
+          }
+        },
+        {
+          "code": "N2 Ct",
+          "label": "N2 Ct",
+          "result_type": "quantitative",
+          "sub_identity": "N2&Ct"
+        },
+        {
+          "code": "N2 EndPt",
+          "label": "N2 EndPt",
+          "result_type": "quantitative",
+          "sub_identity": "N2&EndPt"
         }
       ],
       "assay": {
@@ -420,8 +530,8 @@
         "version": "1"
       },
       "source": {
-        "document": "Cepheid 302-7279 Rev. A; Cepheid 303-3083 Rev. A",
-        "section": "2 Suggested Assay Host Test Codes; 3 Suggested LOINC Codes; 6 Example Messages; 7 Observation Language Translations Table; 303-3083 3 Example Messages (SPC values, NO RESULT)"
+        "document": "Cepheid 302-7279 Rev. A; Cepheid 303-3083 Rev. A; Cepheid Xpert Xpress SARS-CoV-2 LIS Guidance, 23 March 2020",
+        "section": "2 Suggested Assay Host Test Codes; 3 Suggested LOINC Codes; 6 Example Messages; 7 Observation Language Translations Table; 303-3083 3 Example Messages (SPC values, NO RESULT); 2020 guidance, sections 1–4 (E and N2 records, presumptive result)"
       }
     },
     {
