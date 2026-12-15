@@ -1,4 +1,23 @@
-# cepheid-genexpert-astm, revision 1: evidence
+# cepheid-genexpert-astm evidence
+
+## Revision 2
+
+The [Cepheid Xpert Xpress SARS-CoV-2 LIS guidance of 23 March 2020](https://web-support.cepheid.com/Documents/LIS%20Guidance%20for%20Xpert%20Xpress%20SARS-CoV-2%20for%20US%20EUA%20market.pdf)
+uses the same host code `SARSCOV2` and LOINC 94500-6 as the panel below.
+Its examples on pages 3 and 4 identify two targets, E and N2. Each carries
+a POS or NEG call, a Ct and an EndPt. A native Dx version 1 assay upload
+confirmed the seven distinct records and signed numeric values. Preserve
+the overall call as sent, including `PRESUMPTIVE POS` ([LOINC answer
+LA31317-3](https://loinc.org/98080-5/panel), list LL5695-3). Do not infer
+the overall call from the targets. The panel continues to use SARS-CoV-2
+and its two measurements.
+
+The new file `cepheid-genexpert-astm-v2.json` adds these records for explicit
+adoption. Review local components E, E Ct, E EndPt, N2, N2 Ct and N2 EndPt
+and the distinct presumptive answer. The protocol and parsing rules are
+unchanged. Existing connections can continue using revision 1.
+
+## Revision 1
 
 Every code, value and record the profile declares, with the document and section that defines
 it. A row with no vendor document is listed under "Not verified" and is not in the profile.

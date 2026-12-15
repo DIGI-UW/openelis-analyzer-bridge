@@ -169,6 +169,59 @@ class GeneXpertBaselineProfileTest {
     assertThat(unseenValues).as("declared values no Cepheid example shows").isEmpty();
   }
 
+  @Test
+  void revisionTwoKeepsThePanelAndSeparatesTargetsEvenWhenTheirReadingsAgree() throws Exception {
+    ObjectNode updated = PackagedProfiles.load(objectMapper, "cepheid-genexpert-astm-v2", "cepheid-genexpert-astm");
+    JsonNode assay = java.util.stream.StreamSupport.stream(updated.path("default_test_mappings").spliterator(), false)
+      .filter(test -> "SARSCOV2".equals(test.path("test_code").asText()))
+      .findFirst()
+      .orElseThrow();
+    assertThat(assay.path("components").findValuesAsText("sub_identity")).containsExactlyInAnyOrder(
+      "SARS-CoV-2",
+      "SARS-CoV-2&Ct",
+      "SARS-CoV-2&EndPt",
+      "E",
+      "E&Ct",
+      "E&EndPt",
+      "N2",
+      "N2&Ct",
+      "N2&EndPt"
+    );
+    assertThat(assay.at("/value_codes/PRESUMPTIVE POS/0/code").asText()).isEqualTo("LA31317-3");
+    assertThat(assay.at("/value_codes/POSITIVE/0/code").asText()).isEqualTo("LA6576-8");
+
+    ResultReading reading = ResultReading.fromProfile(updated, objectMapper.createObjectNode());
+    String message = String.join(
+      "\r",
+      "H|@^\\|||GeneXpert|||||LIS||P|1394-97",
+      "P|1",
+      "O|1|DEMO-1||^^^SARSCOV2|R",
+      "R|1|^^^SARSCOV2^Xpert Xpress SARS-CoV-2^1^^|NEGATIVE^",
+      "R|2|^^^SARSCOV2^^^E^|NEG^",
+      "R|3|^^^SARSCOV2^^^E^Ct|^0.0",
+      "R|4|^^^SARSCOV2^^^E^EndPt|^2.0",
+      "R|5|^^^SARSCOV2^^^N2^|NEG^",
+      "R|6|^^^SARSCOV2^^^N2^Ct|^0.0",
+      "R|7|^^^SARSCOV2^^^N2^EndPt|^-5.0",
+      "R|8|^^^SARSCOV2^^^SPC^|PASS^",
+      "L|1|N",
+      ""
+    );
+    ParsedResults parsed = ASTMResultParser.parseRaw(
+      message,
+      ControlResultRecognition.none(),
+      AstmResultRecordSelection.all(),
+      reading
+    );
+    assertThat(parsed.results()).extracting(AnalyzerResult::testCode).containsOnly("SARSCOV2");
+    assertThat(parsed.results())
+      .extracting(result -> result.parts().subIdentity())
+      .containsExactly("", "E", "E&Ct", "E&EndPt", "N2", "N2&Ct", "N2&EndPt");
+    assertThat(parsed.results())
+      .extracting(result -> result.parts().call() == null ? result.parts().number() : result.parts().call())
+      .containsExactly("NEGATIVE", "NEG", "0.0", "2.0", "NEG", "0.0", "-5.0");
+  }
+
   private static List<Path> examples() throws IOException {
     try (Stream<Path> files = Files.list(EXAMPLES)) {
       return files.filter(path -> path.toString().endsWith(".astm")).sorted().toList();

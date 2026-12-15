@@ -15,9 +15,13 @@ public final class PackagedProfiles {
   private PackagedProfiles() {}
 
   public static ObjectNode load(ObjectMapper objectMapper, String profileId) {
+    return load(objectMapper, profileId, profileId);
+  }
+
+  static ObjectNode load(ObjectMapper objectMapper, String resourceName, String profileId) {
     AnalyzerProfileCatalog catalog = new AnalyzerProfileCatalog(
       NO_PERSISTED_REVISIONS,
-      List.of(new ClassPathResource("analyzer-profiles/" + profileId + ".json")),
+      List.of(new ClassPathResource("analyzer-profiles/" + resourceName + ".json")),
       objectMapper,
       Clock.systemUTC()
     );

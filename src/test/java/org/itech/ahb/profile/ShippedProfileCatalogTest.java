@@ -128,8 +128,9 @@ class ShippedProfileCatalogTest {
           assertThat(selection.path("mode").asText()).isEqualTo("ALL");
           assertThat(extraction.path("resultParts").isObject()).isTrue();
           // The cartridge's internal controls are warnings raised on FAIL, never parts of a test.
-          assertThat(profile.path("default_test_mappings").findValuesAsText("sub_identity"))
-            .noneMatch(identity -> identity.matches("(SPC|IQS-H|IQS-L)(&.*)?"));
+          assertThat(profile.path("default_test_mappings").findValuesAsText("sub_identity")).noneMatch(
+            identity -> identity.matches("(SPC|IQS-H|IQS-L)(&.*)?")
+          );
           assertThat(profile.path("sample_flags").path("raisedValue").asText()).isEqualTo("FAIL");
           assertThat(profile.path("sample_flags").path("codes"))
             .extracting(JsonNode::asText)
@@ -148,7 +149,9 @@ class ShippedProfileCatalogTest {
             .extracting(mapping -> mapping.path("test_code").asText())
             .containsExactly("VIH-1");
           assertThat(profile.path("sample_flags").path("raisedValue").asText()).isEqualTo("Invalid");
-          assertThat(profile.path("sample_flags").path("names").path("IC").asText()).isEqualTo("Internal control invalid");
+          assertThat(profile.path("sample_flags").path("names").path("IC").asText()).isEqualTo(
+            "Internal control invalid"
+          );
         }
         case "kh-medical-radione-rp033" -> {
           assertThat(profile.path("supported_extensions")).extracting(JsonNode::asText).containsExactly(".zip");
@@ -156,7 +159,9 @@ class ShippedProfileCatalogTest {
           assertThat(profile.path("archive").path("sample_id_field").asText()).isEqualTo("sampleno");
           // Each well's internal control is a component of its own test, never a sample flag.
           assertThat(profile.path("test_code_values").path("WellA_CH4").path("test_code").asText()).isEqualTo("Ebola");
-          assertThat(profile.path("test_code_values").path("WellB_CH4").path("test_code").asText()).isEqualTo("Marburg");
+          assertThat(profile.path("test_code_values").path("WellB_CH4").path("test_code").asText()).isEqualTo(
+            "Marburg"
+          );
           assertThat(profile.has("sample_flags")).isFalse();
         }
         case "mindray-bc5380" -> {
@@ -166,14 +171,17 @@ class ShippedProfileCatalogTest {
           assertThat(extraction.path("resultParts").isObject()).isTrue();
         }
         case "thermo-quantstudio" -> {
-          assertThat(profile.path("result_value_order")).extracting(JsonNode::asText).containsExactly("result", "ctValue");
+          assertThat(profile.path("result_value_order"))
+            .extracting(JsonNode::asText)
+            .containsExactly("result", "ctValue");
           // The IC row is a warning raised when its CT is Undetermined, never a result.
           assertThat(profile.path("default_test_mappings"))
             .extracting(mapping -> mapping.path("test_code").asText())
             .containsExactly("VIH-1");
           assertThat(profile.path("sample_flags").path("raisedValue").asText()).isEqualTo("Undetermined");
-          assertThat(profile.path("sample_flags").path("names").path("IC").asText())
-            .isEqualTo("Internal control not detected");
+          assertThat(profile.path("sample_flags").path("names").path("IC").asText()).isEqualTo(
+            "Internal control not detected"
+          );
         }
         default -> throw new AssertionError("Unexpected priority profile");
       }
@@ -184,10 +192,12 @@ class ShippedProfileCatalogTest {
       ObjectNode baseline = catalog.require(profileId, 1).profile();
       assertThat(baseline.path("catalog").path("revisionFingerprint").asText()).as(profileId).isEqualTo(fingerprint);
     });
-    // The baseline is revision 1 of every profile until the baseline ships.
-    BASELINE_FINGERPRINTS.keySet().forEach(profileId ->
-      assertThat(catalog.history(profileId)).as(profileId).hasSize(1)
-    );
+    BASELINE_FINGERPRINTS.keySet()
+      .forEach(profileId -> {
+        int latest = profileId.equals("cepheid-genexpert-astm") ? 2 : 1;
+        assertThat(catalog.history(profileId)).as(profileId).hasSize(latest);
+        assertThat(catalog.requireLatest(profileId).profile().at("/catalog/revision").asInt()).isEqualTo(latest);
+      });
   }
 
   @Test
@@ -202,8 +212,9 @@ class ShippedProfileCatalogTest {
           List<JsonNode> codings = new ArrayList<>();
           tests.findValues("codings").forEach(list -> list.forEach(codings::add));
           tests.findValues("value_codes").forEach(byValue -> byValue.forEach(list -> list.forEach(codings::add)));
-          codings.forEach(coding ->
-            softly.assertThat(STANDARD_SYSTEMS).as(resource.getFilename()).contains(coding.path("system").asText())
+          codings.forEach(
+            coding ->
+              softly.assertThat(STANDARD_SYSTEMS).as(resource.getFilename()).contains(coding.path("system").asText())
           );
         } catch (IOException exception) {
           throw new AssertionError("Cannot read " + resource.getDescription(), exception);
