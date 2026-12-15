@@ -51,8 +51,10 @@ Add an analyzer on this Bridge using Thermo Fisher QuantStudio QS5/QS7. Set
 the directory to `/data/analyzer-imports` and start receiving setup samples.
 Copy [the synthetic workbook](../examples/quantstudio-demo.xlsx) into the
 host import folder. Check setup samples for `BRIDGE-DEMO-001`, target
-`VIH-1`, quantity `1009.64` copies/mL and no internal-control warning.
-Verify the retained sample after reopening. Leave routine activation off.
+`VIH-1`, quantity `1009.64` and no internal-control warning. On Verify, the
+received value should be a number with a blank Units cell. This workbook
+has no units column. The profile specifies `copies/mL` for this target.
+Reopen Verify and check that the value is retained. Leave routine activation off.
 
 For an ASTM instrument use the lab host address and the **published** port
 (`BRIDGE_ASTM_PORT`, default 12000). Enter the instrument source address in

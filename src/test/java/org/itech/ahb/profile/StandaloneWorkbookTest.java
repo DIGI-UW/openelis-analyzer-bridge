@@ -30,6 +30,11 @@ class StandaloneWorkbookTest {
       assertThat(sample.results()).hasSize(1);
       assertThat(sample.results().get(0).testCode()).isEqualTo("VIH-1");
       assertThat(sample.results().get(0).value()).isEqualTo("1009.64");
+      assertThat(sample.results().get(0).units()).isNullOrEmpty();
+      assertThat(profile.path("default_test_mappings").elements()).toIterable().anySatisfy(mapping -> {
+        assertThat(mapping.path("test_code").asText()).isEqualTo("VIH-1");
+        assertThat(mapping.path("unit").asText()).isEqualTo("copies/mL");
+      });
     }
   }
 }
