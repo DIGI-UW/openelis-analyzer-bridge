@@ -384,8 +384,11 @@ class AnalyzerContractArtifactsTest {
     JsonNode connection = fixture("analyzer-connection.json");
     var field = (com.fasterxml.jackson.databind.node.ObjectNode) connection.path("fields").get(0);
 
-    field.putArray("allowedRoots").add("/data/analyzer-imports");
+    field.putArray("allowedRoots").add("/data/analyzer-imports").add("C:\\Lab Imports").add("d:/imports");
     assertTrue(validationMessages("analyzer-connection.schema.json", connection).isEmpty());
+
+    field.putArray("allowedRoots").add("C:imports");
+    assertFalse(validationMessages("analyzer-connection.schema.json", connection).isEmpty());
 
     field.putArray("allowedRoots").add("analyzer-imports");
     assertFalse(validationMessages("analyzer-connection.schema.json", connection).isEmpty());

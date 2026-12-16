@@ -56,6 +56,12 @@ received value should be a number with a blank Units cell. This workbook
 has no units column. The profile specifies `copies/mL` for this target.
 Reopen Verify and check that the value is retained. Leave routine activation off.
 
+The path in OpenELIS is the path the Bridge process sees. With the Compose
+package, use the container path above even if the host folder is on Windows.
+For a Bridge running directly on Windows with a configured import root such
+as `C:/Lab/Imports`, enter an absolute folder under that root, for example
+`C:\Lab\Imports\QS5`. A drive-relative path such as `C:QS5` is invalid.
+
 For an ASTM instrument use the lab host address and the **published** port
 (`BRIDGE_ASTM_PORT`, default 12000). Enter the instrument source address in
 the analyzer setup. Listener readiness alone does not prove receipt.
