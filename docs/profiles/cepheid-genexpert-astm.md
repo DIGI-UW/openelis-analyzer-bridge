@@ -109,7 +109,8 @@ Cepheid defines these in 301-2002 section 6.3.4.1.6, "Parsing a result record", 
 A record is identified by its code and its sub-identity: the analyte and complementary names in
 the vendor's sub-ID notation (`HIV-1&Ct`, `&LOG`, empty for the main result). An off-scale call
 (`DETECTED` with flag `<` and range `40.00 to 10000000.00`) arrives as a quantity of the limit
-with its comparator (rules 11 and 17).
+with its comparator (rules 11 and 17). Its log line, which has no value, arrives the same way:
+`<` with range `1.60 to 7.00` is `<1.60` on `&LOG`.
 
 ## The cartridge's internal controls
 

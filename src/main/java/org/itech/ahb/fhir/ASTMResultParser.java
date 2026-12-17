@@ -46,6 +46,7 @@ public class ASTMResultParser {
     private static final int R_COMPLETED_FIELD = 12;
     /** A record delivered under its whole test field keeps the length OpenELIS stores a code in. */
     private static final int MAX_UNREAD_CODE_LENGTH = 255;
+    private static final int CODE_DIGEST_LENGTH = 32;
     private static final DateTimeFormatter ASTM_DATE = DateTimeFormatter.ofPattern("yyyyMMdd");
     private static final DateTimeFormatter ASTM_DATE_TIME_MINUTES = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
     private static final DateTimeFormatter ASTM_DATE_TIME = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
@@ -354,7 +355,9 @@ public class ASTMResultParser {
 
     /**
      * Parse one R record into every part the profile locates on it. A record with neither a
-     * call nor a number says nothing, so it is not a result. A record with a value but no test code
+     * call, a number nor an off-scale limit says nothing, so it is not a result; one that has only
+     * the limit (a below-range log line: no value, flag "<", range "1.60 to 7.00") is that limit,
+     * with "<1.60" as its raw value. A record with a value but no test code
      * where {@link Identity} reads one is logged and delivered under its whole test field, so
      * OpenELIS holds it for the lab to see unless a mapping names that text, rather than losing it
      * (OGC-1791); one whose test field is blank has nothing to be delivered under and is logged only.
@@ -368,7 +371,13 @@ public class ASTMResultParser {
         String[] fields = resultRecord.split(Pattern.quote(FIELD_DELIMITER), -1);
         String call = AstmResultParts.read(parts.call(), fields);
         String number = AstmResultParts.read(parts.number(), fields);
-        if (call.isEmpty() && number.isEmpty()) {
+        String range = AstmResultParts.read(parts.range(), fields);
+        String flag = AstmResultParts.read(parts.flag(), fields);
+        boolean offScale = flag.equals("<") || flag.equals(">");
+        String comparator = offScale ? flag : null;
+        String limit = number.isEmpty() && offScale ? limitOf(range, flag) : null;
+        String canonicalLimit = NumericValue.boundedDecimal(limit, reading);
+        if (call.isEmpty() && number.isEmpty() && canonicalLimit == null) {
             return null;
         }
         Identity identity = Identity.of(fields, parts);
@@ -380,29 +389,21 @@ public class ASTMResultParser {
                         field(fields, 1), accession);
                 return null;
             }
-            testCode = testField.length() > MAX_UNREAD_CODE_LENGTH
-                    ? testField.substring(0, MAX_UNREAD_CODE_LENGTH)
-                    : testField;
+            testCode = codeOfLength(testField);
             log.warn("ASTM result record {} of specimen {} has no test code where the profile reads it; delivered"
                     + " under its test field {}, which OpenELIS holds unless a mapping names it",
                     field(fields, 1), accession, testCode);
         }
         String assayName = identity.assayName();
         String subIdentity = identity.subIdentity();
-        String range = AstmResultParts.read(parts.range(), fields);
-        String flag = AstmResultParts.read(parts.flag(), fields);
-        boolean offScale = flag.equals("<") || flag.equals(">");
-        String comparator = offScale ? flag : null;
-        String limit = number.isEmpty() && offScale ? limitOf(range, flag) : null;
         String canonicalNumber = NumericValue.boundedDecimal(number, reading);
-        String canonicalLimit = NumericValue.boundedDecimal(limit, reading);
         boolean quantity = canonicalNumber != null || canonicalLimit != null;
         String operator = AstmResultParts.read(parts.operator(), fields);
         String version = AstmResultParts.read(parts.assayVersion(), fields);
         String instrument = AstmResultParts.read(parts.instrument(), fields);
         String status = AstmResultParts.read(parts.status(), fields);
         String units = AstmResultParts.read(parts.unit(), fields);
-        String raw = number.isEmpty() ? call : number;
+        String raw = !number.isEmpty() ? number : !call.isEmpty() ? call : flag + limit;
         RecordParts recordParts = new RecordParts(
                 subIdentity,
                 call.isEmpty() ? null : call,
@@ -426,6 +427,29 @@ public class ASTMResultParser {
             result = result.withTimestamp(time);
         }
         return result.withParts(recordParts);
+    }
+
+    /**
+     * A test field as a code OpenELIS can hold: whole when it fits, else its first characters and a
+     * digest of the whole field, so two fields that differ only past the cut keep codes of their own
+     * and the same field gives the same code on every replay. Characters are counted as OpenELIS
+     * counts them, so no character is split.
+     */
+    static String codeOfLength(String testField) {
+        if (testField.codePointCount(0, testField.length()) <= MAX_UNREAD_CODE_LENGTH) {
+            return testField;
+        }
+        String digest;
+        try {
+            digest = java.util.HexFormat.of()
+                    .formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                            .digest(testField.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                    .substring(0, CODE_DIGEST_LENGTH);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is required of every Java platform", e);
+        }
+        int kept = MAX_UNREAD_CODE_LENGTH - CODE_DIGEST_LENGTH - 1;
+        return testField.substring(0, testField.offsetByCodePoints(0, kept)) + "#" + digest;
     }
 
     /** The range limit an off-scale flag points at: the lower limit of "40.00 to 10000000.00" for "<". */

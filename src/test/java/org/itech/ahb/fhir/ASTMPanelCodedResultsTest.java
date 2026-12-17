@@ -156,6 +156,37 @@ class ASTMPanelCodedResultsTest {
   }
 
   @Test
+  void twoTestFieldsThatDifferOnlyPastTheLengthOfACodeArriveUnderCodesOfTheirOwn() {
+    String longName = "X".repeat(300);
+    String message =
+      order("TB-1791-6") +
+      "R|1|^^^^" + longName + "A^4^MTB^|DETECTED LOW^|||||F||<None>|20261209101500|20261209114000|GX-CPHL\r" +
+      "R|2|^^^^" + longName + "B^4^MTB^|NOT DETECTED^|||||F||<None>|20261209101500|20261209114000|GX-CPHL\r" +
+      "L|1|N\r";
+
+    List<String> codes = parse(message).results().stream().map(AnalyzerResult::testCode).toList();
+    List<String> replayed = parse(message).results().stream().map(AnalyzerResult::testCode).toList();
+
+    assertThat(codes).hasSize(2).doesNotHaveDuplicates().allSatisfy(code -> assertThat(code).hasSize(255));
+    assertThat(codes).allSatisfy(code -> assertThat(code).startsWith("^^^^XXX"));
+    assertThat(replayed).isEqualTo(codes);
+  }
+
+  @Test
+  void aTestFieldOfWideCharactersIsCutWithoutSplittingOne() {
+    String wide = "𝒳".repeat(300);
+    ParsedResults parsed = parse(
+      order("TB-1791-7") +
+      "R|1|^^^^" + wide + "^4^MTB^|DETECTED LOW^|||||F||<None>|20261209101500|20261209114000|GX-CPHL\r" +
+      "L|1|N\r"
+    );
+
+    String code = parsed.results().get(0).testCode();
+    assertThat(code.codePointCount(0, code.length())).isEqualTo(255);
+    assertThat(code.codePoints().filter(point -> point >= 0xD800 && point <= 0xDFFF)).isEmpty();
+  }
+
+  @Test
   void aProfileThatDoesNotLocateTheAssayOrTheNameStillKeepsMainResultsApart() {
     ObjectNode profile = PackagedProfiles.load(new ObjectMapper(), "cepheid-genexpert-astm");
     ObjectNode resultParts = (ObjectNode) profile.path("configDefaults").path("extractionOverrides").path("resultParts");
