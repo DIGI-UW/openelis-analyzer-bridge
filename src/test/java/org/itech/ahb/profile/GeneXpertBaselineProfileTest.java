@@ -169,6 +169,44 @@ class GeneXpertBaselineProfileTest {
     assertThat(unseenValues).as("declared values no Cepheid example shows").isEmpty();
   }
 
+  @Test
+  void theBaselineKeepsThePanelAndSeparatesTargetsEvenWhenTheirReadingsAgree() throws Exception {
+    ObjectNode baseline = profile();
+    JsonNode assay = java.util.stream.StreamSupport.stream(baseline.path("default_test_mappings").spliterator(), false)
+      .filter(test -> "SARSCOV2".equals(test.path("test_code").asText()))
+      .findFirst()
+      .orElseThrow();
+    assertThat(assay.path("components").findValuesAsText("sub_identity")).containsExactlyInAnyOrder(
+      "SARS-CoV-2",
+      "SARS-CoV-2&Ct",
+      "SARS-CoV-2&EndPt",
+      "E",
+      "E&Ct",
+      "E&EndPt",
+      "N2",
+      "N2&Ct",
+      "N2&EndPt"
+    );
+    assertThat(assay.at("/value_codes/PRESUMPTIVE POS/0/code").asText()).isEqualTo("LA31317-3");
+    assertThat(assay.at("/value_codes/POSITIVE/0/code").asText()).isEqualTo("LA6576-8");
+
+    ResultReading reading = ResultReading.fromProfile(baseline, objectMapper.createObjectNode());
+    String message = Files.readString(EXAMPLES.resolve("xpress-negative.astm"), StandardCharsets.UTF_8);
+    ParsedResults parsed = ASTMResultParser.parseRaw(
+      message,
+      ControlResultRecognition.none(),
+      AstmResultRecordSelection.all(),
+      reading
+    );
+    assertThat(parsed.results()).extracting(AnalyzerResult::testCode).containsOnly("SARSCOV2");
+    assertThat(parsed.results())
+      .extracting(result -> result.parts().subIdentity())
+      .containsExactly("", "E", "E&Ct", "E&EndPt", "N2", "N2&Ct", "N2&EndPt");
+    assertThat(parsed.results())
+      .extracting(result -> result.parts().call() == null ? result.parts().number() : result.parts().call())
+      .containsExactly("NEGATIVE", "NEG", "0.0", "2.0", "NEG", "0.0", "-5.0");
+  }
+
   private static List<Path> examples() throws IOException {
     try (Stream<Path> files = Files.list(EXAMPLES)) {
       return files.filter(path -> path.toString().endsWith(".astm")).sorted().toList();
