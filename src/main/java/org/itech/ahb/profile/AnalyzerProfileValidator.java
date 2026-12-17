@@ -2,6 +2,7 @@ package org.itech.ahb.profile;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.networknt.schema.JsonNodePath;
 import com.networknt.schema.JsonSchema;
 import com.networknt.schema.JsonSchemaFactory;
@@ -35,6 +36,7 @@ final class AnalyzerProfileValidator {
   private static final Pattern LOINC_CODE = Pattern.compile("^[0-9]{1,8}-[0-9]$");
 
   private final JsonSchema schema;
+  private final ProfileShorthand shorthand;
 
   AnalyzerProfileValidator(ObjectMapper objectMapper) {
     try (InputStream input = AnalyzerProfileValidator.class.getClassLoader().getResourceAsStream(SCHEMA_RESOURCE)) {
@@ -45,6 +47,7 @@ final class AnalyzerProfileValidator {
     } catch (IOException exception) {
       throw new ProfileCatalogException("Cannot load analyzer profile schema", exception);
     }
+    shorthand = new ProfileShorthand(objectMapper);
   }
 
   void validate(JsonNode profile) {
@@ -76,9 +79,18 @@ final class AnalyzerProfileValidator {
       : "Save the profile settings before publishing.";
   }
 
-  private List<String> issues(JsonNode profile, Function<ValidationMessage, String> wording) {
+  /** A file is checked as the profile it stands for, written out, and for what it states once. */
+  private List<String> issues(JsonNode written, Function<ValidationMessage, String> wording) {
+    JsonNode profile = written;
+    if (written instanceof ObjectNode object) {
+      ObjectNode copy = object.deepCopy();
+      shorthand.expand(copy);
+      profile = copy;
+    }
     List<String> failures = new ArrayList<>(schema.validate(profile).stream().map(wording).distinct().toList());
-    if (failures.isEmpty()) {
+    boolean conforms = failures.isEmpty();
+    failures.addAll(shorthand.issues(written));
+    if (conforms) {
       validateConnectionFields(profile, failures);
       validateFilePattern(profile, failures);
       validateTabularResultSelection(profile, failures);
