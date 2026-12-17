@@ -12,10 +12,7 @@
   "manufacturer": "Thermo Fisher",
   "model": "QS5/QS7",
   "category": "MOLECULAR",
-  "protocol": {
-    "name": "FILE",
-    "format": "XLSX"
-  },
+  "protocol": { "name": "FILE", "format": "XLSX" },
   "capabilities": {
     "inboundResults": true,
     "outboundOrders": false,
@@ -38,25 +35,23 @@
     "max_sheets_to_scan": 5,
     "max_rows_to_scan": 200
   },
+  "source": {
+    "document": "QuantStudio 5 / 7 Flex, Field Mapping & Integration Spec v1.3.1 (openelis-work designs/analyzer-integration)",
+    "section": "4.3, 5.1, 8"
+  },
   "default_test_mappings": [
     {
       "test_code": "VIH-1",
       "test_name_hint": "HIV-1 Viral Load",
       "loinc": "20447-9",
       "unit": "copies/mL",
-      "result_type": "quantitative",
-      "source": {
-        "document": "QuantStudio 5 / 7 Flex, Field Mapping & Integration Spec v1.3.1 (openelis-work designs/analyzer-integration)",
-        "section": "4.3, 5.1, 8"
-      }
+      "result_type": "quantitative"
     }
   ],
   "sample_flags": {
     "raisedValue": "Undetermined",
     "codes": ["IC"],
-    "names": {
-      "IC": "Internal control not detected"
-    }
+    "names": { "IC": "Internal control not detected" }
   },
   "configDefaults": {
     "dataFlow": "RESULTS_ONLY",
@@ -65,33 +60,9 @@
     "hasHeader": true
   },
   "connectionFields": [
-    {
-      "key": "dataFlow",
-      "labelKey": "analyzer.setup.connect.dataFlow",
-      "inputKind": "SELECT",
-      "required": true,
-      "choices": [
-        {
-          "value": "RESULTS_ONLY",
-          "labelKey": "analyzer.setup.connect.dataFlow.resultsOnly"
-        }
-      ]
-    },
-    {
-      "key": "directory",
-      "labelKey": "analyzer.connection.field.directory",
-      "inputKind": "FILE_PATH",
-      "required": true,
-      "choices": []
-    },
-    {
-      "key": "filePattern",
-      "labelKey": "analyzer.connection.field.filePattern",
-      "helpTextKey": "analyzer.connection.field.filePattern.help",
-      "inputKind": "TEXT",
-      "required": true,
-      "choices": []
-    }
+    { "key": "dataFlow" },
+    { "key": "directory" },
+    { "key": "filePattern" }
   ],
   "controlResultRecognition": {
     "mode": "RULES",

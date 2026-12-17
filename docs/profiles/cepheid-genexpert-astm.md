@@ -102,7 +102,9 @@ are held as failed runs (rule 10); `INVALID` is a coded answer.
 Italian, Portuguese, Russian, Ukrainian and Japanese. The profile lists every translation that
 differs from the English and belongs to one value. Left out because Cepheid gives it to two values:
 the Ukrainian `НЕДІЙСНИЙ`, which the 302-7279 table prints for both Error and Invalid. The analyte
-calls `POS` and `NEG` are not in either table, so they have no translations.
+calls `POS` and `NEG` are not in either table, so they have no translations. The codes and
+translations are stated once at the top of the profile. HIV-1 VL and its `HIV-1` part keep their
+own list for `INVALID`, because 303-0251 gives `INVALIDO` where 302-7279 gives `ERRO`.
 
 ## Where each part sits
 

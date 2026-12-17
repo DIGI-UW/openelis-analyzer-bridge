@@ -11,10 +11,7 @@
   "manufacturer": "KH Medical",
   "model": "RADIONE KM010",
   "category": "MOLECULAR",
-  "protocol": {
-    "name": "FILE",
-    "format": "XLSX"
-  },
+  "protocol": { "name": "FILE", "format": "XLSX" },
   "capabilities": {
     "inboundResults": true,
     "outboundOrders": false,
@@ -26,26 +23,14 @@
     "run_record_entry": "PC",
     "sample_id_field": "sampleno",
     "export_name_pattern": "^RadioOne data Export_(?<sampleId>.+)_RP033_(?<runTime>[0-9]{4}(-[0-9]{2}){5}_[0-9]+)_(?<serial>[0-9]{4})$",
-    "name_cells": {
-      "serial": "B1",
-      "runTime": "B2"
-    }
+    "name_cells": { "serial": "B1", "runTime": "B2" }
   },
-  "column_mapping": {
-    "Location": "testCode",
-    "P/N": "interpretation"
-  },
+  "column_mapping": { "Location": "testCode", "P/N": "interpretation" },
   "test_code_values": {
     "WellA_CH1": "Ebola",
-    "WellA_CH4": {
-      "test_code": "Ebola",
-      "sub_identity": "IC"
-    },
+    "WellA_CH4": { "test_code": "Ebola", "sub_identity": "IC" },
     "WellB_CH1": "Marburg",
-    "WellB_CH4": {
-      "test_code": "Marburg",
-      "sub_identity": "IC"
-    }
+    "WellB_CH4": { "test_code": "Marburg", "sub_identity": "IC" }
   },
   "result_value_order": ["interpretation"],
   "sheet_detection": {
@@ -55,6 +40,14 @@
     "max_sheets_to_scan": 1,
     "max_rows_to_scan": 10
   },
+  "source": {
+    "document": "KH Medical RADIONE Ebola/Marburg Detection Kit (RP033) IFU Rev.03; RADIONE RP033 integration spec v0.4 (openelis-work designs/analyzer-integration)",
+    "section": "IFU kit layout and interpretation (well A: CH1 Ebola, CH4 internal control); spec 4.2 and 5.2"
+  },
+  "value_codes": {
+    "P": [{ "system": "http://loinc.org", "code": "LA11882-0" }],
+    "N": [{ "system": "http://loinc.org", "code": "LA11883-8" }]
+  },
   "default_test_mappings": [
     {
       "test_code": "Ebola",
@@ -62,20 +55,6 @@
       "result_type": "qualitative",
       "test_name_hint": "Ebola virus RNA",
       "values": ["P", "N"],
-      "value_codes": {
-        "P": [
-          {
-            "system": "http://loinc.org",
-            "code": "LA11882-0"
-          }
-        ],
-        "N": [
-          {
-            "system": "http://loinc.org",
-            "code": "LA11883-8"
-          }
-        ]
-      },
       "call_component": "EBOV",
       "components": [
         {
@@ -88,27 +67,9 @@
           "label": "Internal control",
           "result_type": "qualitative",
           "sub_identity": "IC",
-          "values": ["P", "N"],
-          "value_codes": {
-            "P": [
-              {
-                "system": "http://loinc.org",
-                "code": "LA11882-0"
-              }
-            ],
-            "N": [
-              {
-                "system": "http://loinc.org",
-                "code": "LA11883-8"
-              }
-            ]
-          }
+          "values": ["P", "N"]
         }
-      ],
-      "source": {
-        "document": "KH Medical RADIONE Ebola/Marburg Detection Kit (RP033) IFU Rev.03; RADIONE RP033 integration spec v0.4 (openelis-work designs/analyzer-integration)",
-        "section": "IFU kit layout and interpretation (well A: CH1 Ebola, CH4 internal control); spec 4.2 and 5.2"
-      }
+      ]
     },
     {
       "test_code": "Marburg",
@@ -116,20 +77,6 @@
       "result_type": "qualitative",
       "test_name_hint": "Marburg virus RNA",
       "values": ["P", "N"],
-      "value_codes": {
-        "P": [
-          {
-            "system": "http://loinc.org",
-            "code": "LA11882-0"
-          }
-        ],
-        "N": [
-          {
-            "system": "http://loinc.org",
-            "code": "LA11883-8"
-          }
-        ]
-      },
       "call_component": "MARV",
       "components": [
         {
@@ -142,25 +89,10 @@
           "label": "Internal control",
           "result_type": "qualitative",
           "sub_identity": "IC",
-          "values": ["P", "N"],
-          "value_codes": {
-            "P": [
-              {
-                "system": "http://loinc.org",
-                "code": "LA11882-0"
-              }
-            ],
-            "N": [
-              {
-                "system": "http://loinc.org",
-                "code": "LA11883-8"
-              }
-            ]
-          }
+          "values": ["P", "N"]
         }
       ],
       "source": {
-        "document": "KH Medical RADIONE Ebola/Marburg Detection Kit (RP033) IFU Rev.03; RADIONE RP033 integration spec v0.4 (openelis-work designs/analyzer-integration)",
         "section": "IFU kit layout and interpretation (well B: CH1 Marburg, CH4 internal control); spec 4.2 and 5.2"
       }
     }
@@ -172,33 +104,9 @@
     "hasHeader": true
   },
   "connectionFields": [
-    {
-      "key": "dataFlow",
-      "labelKey": "analyzer.setup.connect.dataFlow",
-      "inputKind": "SELECT",
-      "required": true,
-      "choices": [
-        {
-          "value": "RESULTS_ONLY",
-          "labelKey": "analyzer.setup.connect.dataFlow.resultsOnly"
-        }
-      ]
-    },
-    {
-      "key": "directory",
-      "labelKey": "analyzer.connection.field.directory",
-      "inputKind": "FILE_PATH",
-      "required": true,
-      "choices": []
-    },
-    {
-      "key": "filePattern",
-      "labelKey": "analyzer.connection.field.filePattern",
-      "helpTextKey": "analyzer.connection.field.filePattern.help",
-      "inputKind": "TEXT",
-      "required": true,
-      "choices": []
-    }
+    { "key": "dataFlow" },
+    { "key": "directory" },
+    { "key": "filePattern" }
   ],
   "controlResultRecognition": {
     "mode": "RULES",
