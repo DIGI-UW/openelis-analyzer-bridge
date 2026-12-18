@@ -18,6 +18,13 @@ and discriminates ASTM, HL7, and FILE requirements. Catalog-generated revision,
 fingerprint, publication, lifecycle, and lineage values are isolated under
 `catalog`; they are not authored runtime/default fields.
 
+A profile file may state answer codes and translations, the vendor citation,
+and connection fields from `standard-connection-fields.json` once
+(`docs/profile-authoring.md`, "State a thing once"). The Bridge writes them out
+as it loads the file, before it computes fingerprints, so the catalog serves
+and fingerprints only written-out profiles. A reader of the raw file applies
+the same rule.
+
 The complete ASTM and FILE fixtures are blocking compatibility inputs. Their
 names and values are profile data only. Validator, catalog, runtime, consumer,
 and mock code must remain generic and may not hardcode a profile ID/revision,

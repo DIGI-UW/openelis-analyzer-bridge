@@ -143,6 +143,7 @@
 				<targetPath>contracts</targetPath>
 				<includes>
 					<include>analyzer/v1/*.schema.json</include>
+					<include>analyzer/v1/standard-connection-fields.json</include>
 				</includes>
 			</resource>
 		</resources>
