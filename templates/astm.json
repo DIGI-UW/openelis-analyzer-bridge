@@ -33,14 +33,22 @@
     },
     "TCP/IP": {}
   },
-  "communication": {
-    "mode": "BOTH",
-    "supports_lis_initiated": true
-  },
+  "communication": { "mode": "BOTH", "supports_lis_initiated": true },
   "capabilities": {
     "inboundResults": true,
     "outboundOrders": true,
     "connectionTest": true
+  },
+  "source": {
+    "document": "Vendor document title and revision",
+    "section": "Section that defines this test"
+  },
+  "value_codes": {
+    "VALUE-ONE": [{ "system": "http://loinc.org", "code": "LA00000-0" }],
+    "VALUE-TWO": [{ "system": "http://snomed.info/sct", "code": "000000000" }]
+  },
+  "translations": {
+    "VALUE-ONE": ["The same value in another language"]
   },
   "default_test_mappings": [
     {
@@ -50,31 +58,10 @@
       "result_type": "quantitative",
       "test_name_hint": "Name of the test as the instrument shows it",
       "values": ["VALUE-ONE", "VALUE-TWO"],
-      "value_codes": {
-        "VALUE-ONE": [
-          {
-            "system": "http://loinc.org",
-            "code": "LA00000-0"
-          }
-        ],
-        "VALUE-TWO": [
-          {
-            "system": "http://snomed.info/sct",
-            "code": "000000000"
-          }
-        ]
-      },
-      "translations": {
-        "VALUE-ONE": ["The same value in another language"]
-      },
       "call_component": "call",
       "run_failure_values": ["ERROR", "NO RESULT"],
       "components": [
-        {
-          "code": "call",
-          "label": "Call",
-          "result_type": "qualitative"
-        },
+        { "code": "call", "label": "Call", "result_type": "qualitative" },
         {
           "code": "ANALYTE Ct",
           "label": "Analyte Ct",
@@ -85,10 +72,6 @@
       "assay": {
         "name": "Assay name as the instrument reports it",
         "version": "1"
-      },
-      "source": {
-        "document": "Vendor document title and revision",
-        "section": "Section that defines this test"
       }
     }
   ],
@@ -98,9 +81,7 @@
     "transport": "TCP/IP",
     "aggregationMode": "PER_MESSAGE",
     "extractionOverrides": {
-      "resultRecordSelection": {
-        "mode": "ALL"
-      },
+      "resultRecordSelection": { "mode": "ALL" },
       "resultParts": {
         "testCode": "R.3.4",
         "assayName": "R.3.5",
@@ -144,109 +125,13 @@
         }
       ]
     },
-    {
-      "key": "transport",
-      "labelKey": "analyzer.connection.field.transport",
-      "inputKind": "SELECT",
-      "required": true,
-      "choices": [
-        {
-          "value": "RS-232",
-          "labelKey": "analyzer.connection.transport.RS-232"
-        },
-        {
-          "value": "TCP/IP",
-          "labelKey": "analyzer.connection.transport.TCP/IP"
-        }
-      ]
-    },
-    {
-      "key": "connectionRole",
-      "labelKey": "analyzer.connection.field.connectionRole",
-      "inputKind": "SELECT",
-      "required": true,
-      "choices": [
-        {
-          "value": "SERVER",
-          "labelKey": "analyzer.connection.role.server"
-        },
-        {
-          "value": "CLIENT",
-          "labelKey": "analyzer.connection.role.client"
-        }
-      ],
-      "visibleWhen": {
-        "fieldKey": "transport",
-        "operator": "NOT_EQUALS",
-        "value": "RS-232"
-      }
-    },
-    {
-      "key": "host",
-      "labelKey": "analyzer.connection.field.host",
-      "helpTextKey": "analyzer.connection.field.host.help",
-      "inputKind": "TEXT",
-      "required": false,
-      "choices": [],
-      "visibleWhen": {
-        "fieldKey": "transport",
-        "operator": "EQUALS",
-        "value": "TCP/IP"
-      }
-    },
-    {
-      "key": "senderId",
-      "labelKey": "analyzer.connection.field.senderId",
-      "helpTextKey": "analyzer.connection.field.senderId.help",
-      "inputKind": "TEXT",
-      "required": false,
-      "choices": [],
-      "visibleWhen": {
-        "fieldKey": "transport",
-        "operator": "EQUALS",
-        "value": "TCP/IP"
-      }
-    },
-    {
-      "key": "port",
-      "labelKey": "analyzer.connection.field.port",
-      "inputKind": "NUMBER",
-      "required": true,
-      "choices": [],
-      "visibleWhen": {
-        "fieldKey": "transport",
-        "operator": "EQUALS",
-        "value": "TCP/IP"
-      }
-    },
-    {
-      "key": "serialPort",
-      "labelKey": "analyzer.connection.field.serialPort",
-      "inputKind": "TEXT",
-      "required": true,
-      "choices": [],
-      "visibleWhen": {
-        "fieldKey": "transport",
-        "operator": "EQUALS",
-        "value": "RS-232"
-      }
-    },
-    {
-      "key": "numberFormat",
-      "labelKey": "analyzer.connection.field.numberFormat",
-      "inputKind": "SELECT",
-      "required": false,
-      "choices": [
-        {
-          "value": ".",
-          "labelKey": "analyzer.connection.numberFormat.point"
-        },
-        {
-          "value": ",",
-          "labelKey": "analyzer.connection.numberFormat.comma"
-        }
-      ]
-    }
+    { "key": "transport" },
+    { "key": "connectionRole" },
+    { "key": "host" },
+    { "key": "senderId" },
+    { "key": "port" },
+    { "key": "serialPort" },
+    { "key": "numberFormat" }
   ],
   "controlResultRecognition": {
     "mode": "RULES",

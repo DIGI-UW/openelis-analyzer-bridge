@@ -53,7 +53,7 @@ class ProfileShorthandTest {
   @ParameterizedTest
   @MethodSource("shippedProfiles")
   void aShippedProfileWrittenOnceIsTheSameRevisionAsWrittenOut(Path file) throws Exception {
-    ObjectNode written = read(file);
+    ObjectNode written = expanded(read(file));
     ObjectNode shortened = shorten(written);
 
     assertThat(expanded(shortened)).isEqualTo(written);
@@ -65,7 +65,7 @@ class ProfileShorthandTest {
   @ParameterizedTest
   @MethodSource("templates")
   void aTemplateWrittenOnceIsTheSameDraftAsWrittenOut(Path file) throws Exception {
-    ObjectNode written = read(file);
+    ObjectNode written = expanded(read(file));
     ObjectNode shortened = shorten(written);
 
     assertThat(expanded(shortened)).isEqualTo(written);
@@ -217,7 +217,7 @@ class ProfileShorthandTest {
 
   @Test
   void aProfileThatUsesNoFormIsLeftAsItIs() throws Exception {
-    ObjectNode written = read(SHIPPED.resolve("cepheid-genexpert-astm.json"));
+    ObjectNode written = expanded(read(SHIPPED.resolve("cepheid-genexpert-astm.json")));
     ObjectNode copy = written.deepCopy();
 
     assertThat(shorthand.issues(copy)).isEmpty();

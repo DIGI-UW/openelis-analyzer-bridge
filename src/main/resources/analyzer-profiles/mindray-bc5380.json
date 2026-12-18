@@ -11,14 +11,9 @@
   "manufacturer": "Mindray",
   "model": "BC-5380",
   "category": "HEMATOLOGY",
-  "protocol": {
-    "name": "HL7",
-    "version": "2.3.1"
-  },
+  "protocol": { "name": "HL7", "version": "2.3.1" },
   "identifier_pattern": "BC-5380",
-  "transport": [
-    "TCP/IP"
-  ],
+  "transport": ["TCP/IP"],
   "transport_config": {
     "TCP/IP": {}
   },
@@ -31,272 +26,176 @@
     "outboundOrders": false,
     "connectionTest": true
   },
+  "source": {
+    "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
+    "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
+  },
   "default_test_mappings": [
     {
       "test_code": "6690-2",
       "loinc": "6690-2",
       "unit": "10*9/L",
       "result_type": "quantitative",
-      "test_name_hint": "WBC",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "WBC"
     },
     {
       "test_code": "704-7",
       "loinc": "704-7",
       "unit": "10*9/L",
       "result_type": "quantitative",
-      "test_name_hint": "BAS#",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "BAS#"
     },
     {
       "test_code": "706-2",
       "loinc": "706-2",
       "result_type": "quantitative",
-      "test_name_hint": "BAS%",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "BAS%"
     },
     {
       "test_code": "751-8",
       "loinc": "751-8",
       "unit": "10*9/L",
       "result_type": "quantitative",
-      "test_name_hint": "NEU#",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "NEU#"
     },
     {
       "test_code": "770-8",
       "loinc": "770-8",
       "result_type": "quantitative",
-      "test_name_hint": "NEU%",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "NEU%"
     },
     {
       "test_code": "711-2",
       "loinc": "711-2",
       "unit": "10*9/L",
       "result_type": "quantitative",
-      "test_name_hint": "EOS#",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "EOS#"
     },
     {
       "test_code": "713-8",
       "loinc": "713-8",
       "result_type": "quantitative",
-      "test_name_hint": "EOS%",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "EOS%"
     },
     {
       "test_code": "731-0",
       "loinc": "731-0",
       "unit": "10*9/L",
       "result_type": "quantitative",
-      "test_name_hint": "LYM#",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "LYM#"
     },
     {
       "test_code": "736-9",
       "loinc": "736-9",
       "result_type": "quantitative",
-      "test_name_hint": "LYM%",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "LYM%"
     },
     {
       "test_code": "742-7",
       "loinc": "742-7",
       "unit": "10*9/L",
       "result_type": "quantitative",
-      "test_name_hint": "MON#",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "MON#"
     },
     {
       "test_code": "5905-5",
       "loinc": "5905-5",
       "result_type": "quantitative",
-      "test_name_hint": "MON%",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "MON%"
     },
     {
       "test_code": "26477-0",
       "loinc": "26477-0",
       "unit": "10*9/L",
       "result_type": "quantitative",
-      "test_name_hint": "ALY#",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "ALY#"
     },
     {
       "test_code": "13046-8",
       "loinc": "13046-8",
       "result_type": "quantitative",
-      "test_name_hint": "ALY%",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "ALY%"
     },
     {
       "test_code": "789-8",
       "loinc": "789-8",
       "unit": "10*12/L",
       "result_type": "quantitative",
-      "test_name_hint": "RBC",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "RBC"
     },
     {
       "test_code": "718-7",
       "loinc": "718-7",
       "unit": "g/L",
       "result_type": "quantitative",
-      "test_name_hint": "HGB",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "HGB"
     },
     {
       "test_code": "787-2",
       "loinc": "787-2",
       "unit": "fL",
       "result_type": "quantitative",
-      "test_name_hint": "MCV",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "MCV"
     },
     {
       "test_code": "785-6",
       "loinc": "785-6",
       "unit": "pg",
       "result_type": "quantitative",
-      "test_name_hint": "MCH",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "MCH"
     },
     {
       "test_code": "786-4",
       "loinc": "786-4",
       "unit": "g/L",
       "result_type": "quantitative",
-      "test_name_hint": "MCHC",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "MCHC"
     },
     {
       "test_code": "788-0",
       "loinc": "788-0",
       "result_type": "quantitative",
-      "test_name_hint": "RDW-CV",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "RDW-CV"
     },
     {
       "test_code": "21000-5",
       "loinc": "21000-5",
       "unit": "fL",
       "result_type": "quantitative",
-      "test_name_hint": "RDW-SD",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "RDW-SD"
     },
     {
       "test_code": "4544-3",
       "loinc": "4544-3",
       "result_type": "quantitative",
-      "test_name_hint": "HCT",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "HCT"
     },
     {
       "test_code": "777-3",
       "loinc": "777-3",
       "unit": "10*9/L",
       "result_type": "quantitative",
-      "test_name_hint": "PLT",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "PLT"
     },
     {
       "test_code": "32623-1",
       "loinc": "32623-1",
       "unit": "fL",
       "result_type": "quantitative",
-      "test_name_hint": "MPV",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "MPV"
     },
     {
       "test_code": "32207-3",
       "loinc": "32207-3",
       "result_type": "quantitative",
-      "test_name_hint": "PDW",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "PDW"
     },
     {
       "test_code": "10002",
       "loinc": "51637-7",
       "unit": "mL/L",
       "result_type": "quantitative",
-      "test_name_hint": "PCT",
-      "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
-        "section": "C.5 Table 10 HL7 types and coding marks; C.3.3 Example of a complete message"
-      }
+      "test_name_hint": "PCT"
     },
     {
       "test_code": "747-6",
@@ -305,7 +204,6 @@
       "result_type": "quantitative",
       "test_name_hint": "Myeloblasts%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     },
@@ -316,7 +214,6 @@
       "result_type": "quantitative",
       "test_name_hint": "Promyelocytes%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     },
@@ -327,7 +224,6 @@
       "result_type": "quantitative",
       "test_name_hint": "Myelocytes%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     },
@@ -338,7 +234,6 @@
       "result_type": "quantitative",
       "test_name_hint": "Metamyelocyte%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     },
@@ -349,7 +244,6 @@
       "result_type": "quantitative",
       "test_name_hint": "Neuts Band%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     },
@@ -360,7 +254,6 @@
       "result_type": "quantitative",
       "test_name_hint": "Neuts Seg%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     },
@@ -371,7 +264,6 @@
       "result_type": "quantitative",
       "test_name_hint": "Eosinophils%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     },
@@ -382,7 +274,6 @@
       "result_type": "quantitative",
       "test_name_hint": "Basophils%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     },
@@ -393,7 +284,6 @@
       "result_type": "quantitative",
       "test_name_hint": "Lymphoblasts%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     },
@@ -404,7 +294,6 @@
       "result_type": "quantitative",
       "test_name_hint": "Prolymphocytes%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     },
@@ -415,7 +304,6 @@
       "result_type": "quantitative",
       "test_name_hint": "Lymphocytes%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     },
@@ -426,7 +314,6 @@
       "result_type": "quantitative",
       "test_name_hint": "Abnormal Lymphs%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     },
@@ -437,7 +324,6 @@
       "result_type": "quantitative",
       "test_name_hint": "Monoblasts%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     },
@@ -448,7 +334,6 @@
       "result_type": "quantitative",
       "test_name_hint": "Promonocytes%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     },
@@ -459,7 +344,6 @@
       "result_type": "quantitative",
       "test_name_hint": "Monocytes%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     },
@@ -470,7 +354,6 @@
       "result_type": "quantitative",
       "test_name_hint": "NRBCs%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     },
@@ -481,7 +364,6 @@
       "result_type": "quantitative",
       "test_name_hint": "Reticulocytes%. Manual",
       "source": {
-        "document": "Mindray BC-5380 Operator's Manual H-046-001572-00 version 4.0, appendix C Communication",
         "section": "C.5 Table 10 HL7 types and coding marks, microscope exam; C.3.3 Example of a complete message"
       }
     }
@@ -583,18 +465,7 @@
     "numberFormat": "."
   },
   "connectionFields": [
-    {
-      "key": "dataFlow",
-      "labelKey": "analyzer.setup.connect.dataFlow",
-      "inputKind": "SELECT",
-      "required": true,
-      "choices": [
-        {
-          "value": "RESULTS_ONLY",
-          "labelKey": "analyzer.setup.connect.dataFlow.resultsOnly"
-        }
-      ]
-    },
+    { "key": "dataFlow" },
     {
       "key": "transport",
       "labelKey": "analyzer.connection.field.transport",
@@ -613,54 +484,12 @@
       "inputKind": "SELECT",
       "required": true,
       "choices": [
-        {
-          "value": "SERVER",
-          "labelKey": "analyzer.connection.role.server"
-        }
+        { "value": "SERVER", "labelKey": "analyzer.connection.role.server" }
       ]
     },
-    {
-      "key": "host",
-      "labelKey": "analyzer.connection.field.host",
-      "helpTextKey": "analyzer.connection.field.host.help",
-      "inputKind": "TEXT",
-      "required": false,
-      "choices": [],
-      "visibleWhen": {
-        "fieldKey": "transport",
-        "operator": "EQUALS",
-        "value": "TCP/IP"
-      }
-    },
-    {
-      "key": "senderId",
-      "labelKey": "analyzer.connection.field.senderId",
-      "helpTextKey": "analyzer.connection.field.senderId.help",
-      "inputKind": "TEXT",
-      "required": false,
-      "choices": [],
-      "visibleWhen": {
-        "fieldKey": "transport",
-        "operator": "EQUALS",
-        "value": "TCP/IP"
-      }
-    },
-    {
-      "key": "numberFormat",
-      "labelKey": "analyzer.connection.field.numberFormat",
-      "inputKind": "SELECT",
-      "required": false,
-      "choices": [
-        {
-          "value": ".",
-          "labelKey": "analyzer.connection.numberFormat.point"
-        },
-        {
-          "value": ",",
-          "labelKey": "analyzer.connection.numberFormat.comma"
-        }
-      ]
-    }
+    { "key": "host" },
+    { "key": "senderId" },
+    { "key": "numberFormat" }
   ],
   "controlResultRecognition": {
     "mode": "RULES",

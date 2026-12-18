@@ -9,10 +9,7 @@
   "analyzer_name": "Template HL7 instrument",
   "manufacturer": "Manufacturer",
   "category": "IMMUNOLOGY",
-  "protocol": {
-    "name": "HL7",
-    "version": "2.5.1"
-  },
+  "protocol": { "name": "HL7", "version": "2.5.1" },
   "identifier_pattern": "SENDER-NAME|MODEL",
   "transport": ["RS-232", "TCP/IP"],
   "transport_config": {
@@ -29,12 +26,20 @@
       "rts_enabled": true,
       "dtr_enabled": true
     },
-    "TCP/IP": {
-      "default_port": 5000,
-      "framing": "MLLP"
-    }
+    "TCP/IP": { "default_port": 5000, "framing": "MLLP" }
   },
   "msh3_pattern": "SENDING-APPLICATION",
+  "source": {
+    "document": "Vendor document title and revision",
+    "section": "Section that defines this test"
+  },
+  "value_codes": {
+    "VALUE-ONE": [{ "system": "http://loinc.org", "code": "LA00000-0" }],
+    "VALUE-TWO": [{ "system": "http://snomed.info/sct", "code": "000000000" }]
+  },
+  "translations": {
+    "VALUE-ONE": ["The same value in another language"]
+  },
   "default_test_mappings": [
     {
       "test_code": "TEST-CODE",
@@ -43,42 +48,17 @@
       "result_type": "quantitative",
       "test_name_hint": "Name of the test as the instrument shows it",
       "values": ["VALUE-ONE", "VALUE-TWO"],
-      "value_codes": {
-        "VALUE-ONE": [
-          {
-            "system": "http://loinc.org",
-            "code": "LA00000-0"
-          }
-        ],
-        "VALUE-TWO": [
-          {
-            "system": "http://snomed.info/sct",
-            "code": "000000000"
-          }
-        ]
-      },
-      "translations": {
-        "VALUE-ONE": ["The same value in another language"]
-      },
       "call_component": "call",
       "run_failure_values": ["ERROR"],
       "components": [
-        {
-          "code": "call",
-          "label": "Call",
-          "result_type": "qualitative"
-        },
+        { "code": "call", "label": "Call", "result_type": "qualitative" },
         {
           "code": "ANALYTE Ct",
           "label": "Analyte Ct",
           "result_type": "quantitative",
           "sub_identity": "ANALYTE&Ct"
         }
-      ],
-      "source": {
-        "document": "Vendor document title and revision",
-        "section": "Section that defines this test"
-      }
+      ]
     }
   ],
   "configDefaults": {
@@ -89,10 +69,20 @@
     "extractionOverrides": {
       "resultRecordSelection": { "mode": "ALL" },
       "resultParts": {
-        "testCode": "OBX.3.1", "subIdentity": "OBX.4", "value": "OBX.5", "unit": "OBX.6.1",
-        "range": "OBX.7", "flag": "OBX.8", "status": "OBX.11", "completed": "OBX.14",
-        "operator": "OBX.16", "instrument": "OBX.18", "note": "NTE.3",
-        "patientId": "PID.3.1", "patientName": "PID.5", "specimenDescriptor": "SPM.4"
+        "testCode": "OBX.3.1",
+        "subIdentity": "OBX.4",
+        "value": "OBX.5",
+        "unit": "OBX.6.1",
+        "range": "OBX.7",
+        "flag": "OBX.8",
+        "status": "OBX.11",
+        "completed": "OBX.14",
+        "operator": "OBX.16",
+        "instrument": "OBX.18",
+        "note": "NTE.3",
+        "patientId": "PID.3.1",
+        "patientName": "PID.5",
+        "specimenDescriptor": "SPM.4"
       }
     }
   },
@@ -111,71 +101,10 @@
     "rules": {}
   },
   "connectionFields": [
-    {
-      "key": "dataFlow",
-      "labelKey": "analyzer.setup.connect.dataFlow",
-      "inputKind": "SELECT",
-      "required": true,
-      "choices": [
-        {
-          "value": "RESULTS_ONLY",
-          "labelKey": "analyzer.setup.connect.dataFlow.resultsOnly"
-        }
-      ]
-    },
-    {
-      "key": "transport",
-      "labelKey": "analyzer.connection.field.transport",
-      "inputKind": "SELECT",
-      "required": true,
-      "choices": [
-        {
-          "value": "RS-232",
-          "labelKey": "analyzer.connection.transport.RS-232"
-        },
-        {
-          "value": "TCP/IP",
-          "labelKey": "analyzer.connection.transport.TCP/IP"
-        }
-      ]
-    },
-    {
-      "key": "host",
-      "labelKey": "analyzer.connection.field.host",
-      "helpTextKey": "analyzer.connection.field.host.help",
-      "inputKind": "TEXT",
-      "required": false,
-      "choices": [],
-      "visibleWhen": {
-        "fieldKey": "transport",
-        "operator": "EQUALS",
-        "value": "TCP/IP"
-      }
-    },
-    {
-      "key": "senderId",
-      "labelKey": "analyzer.connection.field.senderId",
-      "helpTextKey": "analyzer.connection.field.senderId.help",
-      "inputKind": "TEXT",
-      "required": false,
-      "choices": [],
-      "visibleWhen": {
-        "fieldKey": "transport",
-        "operator": "EQUALS",
-        "value": "TCP/IP"
-      }
-    },
-    {
-      "key": "serialPort",
-      "labelKey": "analyzer.connection.field.serialPort",
-      "inputKind": "TEXT",
-      "required": true,
-      "choices": [],
-      "visibleWhen": {
-        "fieldKey": "transport",
-        "operator": "EQUALS",
-        "value": "RS-232"
-      }
-    }
+    { "key": "dataFlow" },
+    { "key": "transport" },
+    { "key": "host" },
+    { "key": "senderId" },
+    { "key": "serialPort" }
   ]
 }
