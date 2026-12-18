@@ -139,8 +139,22 @@ fields as `R.3.4` (record, field, component):
 ```
 
 With result parts, `resultRecordSelection` is `ALL`: every R record is a result, and a record
-with neither a call nor a number is skipped. A record that names its assay is the main result, so
-its analyte field is read as a result name and not as a sub-identity. The Bridge emits one
+with neither a call, a number nor an off-scale limit is skipped. A record with only an off-scale
+flag and a range (a below-range log line: no value, `<`, `1.60 to 7.00`) is that limit, `<1.60`. A record that names its assay is the main result, so
+its analyte field is read as a result name and not as a sub-identity.
+
+Some assays leave the `testCode` component empty and put the panel's code in component 2 of the
+same field (GeneXpert MTB/RIF Ultra, MTB/XDR and HIV-1 Qual XC). When the profile declares
+`assayName` and `analyte`, such a record is read as follows:
+- A main result that names its result is coded by that name, so each main result keeps an identity
+  of its own, apart from the panel's detail lines.
+- Any other such record is coded by the panel's code.
+
+Without those two parts, or when component 2 is empty as well, the record has no code. A record
+with no code is logged and delivered under its whole test field, which OpenELIS holds unless a
+mapping names that text. A test field longer than a code (255 characters) is cut to its first
+characters and a digest of the whole field, so two fields that differ only past the cut keep codes
+of their own and a replay gives the same code. The Bridge emits one
 Observation per record, with the number in `valueQuantity`, an off-scale flag as
 `Quantity.comparator`, a call beside a number as an interpretation, the flags as sent, the assay
 as `method`, the operator as `performer`, comments as `note`, and a run failure as
