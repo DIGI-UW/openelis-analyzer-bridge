@@ -53,10 +53,27 @@ class ASTMResultPartsParserTest {
     );
 
     assertThat(parsed.accessionNumber()).isEqualTo("HIV-1 30cp");
-    // A record with neither a call nor a number says nothing, so it is not a result; the internal
+    // The log record has no call and no number, but its off-scale flag and range say it is below
+    // 1.60; a record with neither and no limit says nothing, so it is not a result. The internal
     // quantitation standards are flags on the sample, and a passing one raises none.
-    assertThat(subIdentities(parsed)).containsExactly("", "HIV-1", "HIV-1&Ct", "HIV-1&EndPt", "HIV-1&Delta Ct");
+    assertThat(subIdentities(parsed)).containsExactly(
+      "",
+      "&LOG",
+      "HIV-1",
+      "HIV-1&Ct",
+      "HIV-1&EndPt",
+      "HIV-1&Delta Ct"
+    );
     assertThat(parsed.sampleFlags()).isEmpty();
+    RecordParts log = parsed.results().get(1).parts();
+    assertThat(parsed.results().get(1).testCode()).isEqualTo("HIVVL");
+    assertThat(parsed.results().get(1).value()).isEqualTo("<1.60");
+    assertThat(log.call()).isNull();
+    assertThat(log.number()).isNull();
+    assertThat(log.comparator()).isEqualTo("<");
+    assertThat(log.limit()).isEqualTo("1.60");
+    assertThat(log.flags()).isEmpty();
+    assertThat(log.runFailed()).isFalse();
     RecordParts main = parsed.results().get(0).parts();
     assertThat(parsed.results().get(0).testCode()).isEqualTo("HIVVL");
     assertThat(main.call()).isEqualTo("DETECTED");
@@ -94,6 +111,27 @@ class ASTMResultPartsParserTest {
     assertThat(log.subIdentity()).isEqualTo("&LOG");
     assertThat(log.number()).isEqualTo("3.00");
     assertThat(log.assayName()).isEqualTo("Xpert HIV-1 Viral Load XC");
+  }
+
+  @Test
+  void aRecordWithNoValueAndNoUsableLimitIsNotAResult() {
+    for (String[] log : new String[][] {
+      { "1.60 to 7.00", "N" },
+      { "", "<" },
+      { "1.60", "<" },
+      { "low to high", "<" },
+      { "1.60 to ", ">" },
+    }) {
+      ParsedResults parsed = parse(
+        header() +
+        "O|1|HIV-1 1E3cp||^^^HIVVL|R|20221115071014|||||||||ORH||||||||||F\r" +
+        main("^1009.64", "40.00 to 10000000.00", "N") +
+        log("^", log[0], log[1]) +
+        "L|1|N\r"
+      );
+
+      assertThat(subIdentities(parsed)).as("range '%s', flag '%s'", log[0], log[1]).containsExactly("");
+    }
   }
 
   @Test

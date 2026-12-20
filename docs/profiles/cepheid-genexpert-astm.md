@@ -128,7 +128,8 @@ Cepheid defines these in 301-2002 section 6.3.4.1.6, "Parsing a result record", 
 A record is identified by its code and its sub-identity: the analyte and complementary names in
 the vendor's sub-ID notation (`HIV-1&Ct`, `&LOG`, empty for the main result). An off-scale call
 (`DETECTED` with flag `<` and range `40.00 to 10000000.00`) arrives as a quantity of the limit
-with its comparator (rules 11 and 17).
+with its comparator (rules 11 and 17). Its log line, which has no value, arrives the same way:
+`<` with range `1.60 to 7.00` is `<1.60` on `&LOG`.
 
 ## The cartridge's internal controls
 
@@ -150,6 +151,17 @@ one flag on the sample.
 - 302-7279 prints the single-result assay's Error and Invalid examples (6.3.1.3 and 6.3.1.4)
   under the two-assay panel's code, so the single-result assay's own Error and Invalid messages
   are not shown.
+- Field messages (CPHL GeneXpert, December 2026) from Xpert MTB/RIF Ultra, Xpert MTB/XDR and
+  Xpert HIV-1 Qual XC (including DBS) put a main result's test code in R.3.2, leave R.3.4 empty,
+  and name the result in R.3.7: `R|1|^MTB-RIF_ULTRA^^^Xpert MTB-RIF Ultra^4^MTB^|NOT DETECTED^`.
+  Their detail lines use R.3.4 as the other assays do, and HIV-1 Qual's detail line `HIV-1` has
+  the main result's name. A main result (one that names its assay) whose R.3.4 is empty is
+  therefore coded by its R.3.7 (`MTB`, `MTB Trace`, `RIF Resistance`, each XDR resistance,
+  `HIV-1`), as Xpert MTB/RIF codes its results `MTB` and `RIF` under its panel code, so each main
+  result has an identity of its own, apart from the detail lines. A record with an empty R.3.4
+  and no assay or result name is coded by its R.3.2. A record coded in R.3.4 is read as before. A
+  record with a value and no code in any of these places is logged and delivered under its whole
+  R.3 text, which no mapping names, so the lab sees it held (OGC-1791).
 
 ## Not verified, and not in the profile
 
