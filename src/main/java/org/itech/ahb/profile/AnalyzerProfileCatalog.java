@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -256,6 +257,13 @@ public final class AnalyzerProfileCatalog {
 
   public synchronized List<ProfileDraft> drafts() {
     return drafts.values().stream().sorted(DRAFT_BY_DISPLAY_NAME).toList();
+  }
+
+  /** Removes the draft from disk first, so a failed delete leaves the catalog unchanged. */
+  public synchronized void discardDraft(String draftId) {
+    requireDraft(draftId);
+    store.deleteDraft(draftId);
+    drafts.remove(draftId);
   }
 
   public synchronized ProfileRevision require(String profileId, int revision) {
@@ -565,15 +573,21 @@ public final class AnalyzerProfileCatalog {
       .filter(revision -> !revision.profile().path("profileMeta").path("id").asText().equals(sameProfileId))
       .map(revision -> identityKey(revision.profile().path("profileMeta").path("displayName").asText()))
       .anyMatch(key::equals);
-    boolean draftDuplicate = drafts
+    Optional<String> holdingDraftId = drafts
       .values()
       .stream()
       .filter(draft -> !draft.draftId().equals(excludedDraftId))
       .filter(draft -> !draft.profile().path("profileMeta").path("id").asText().equals(sameProfileId))
-      .map(draft -> identityKey(draft.profile().path("profileMeta").path("displayName").asText()))
-      .anyMatch(key::equals);
-    if (publishedDuplicate || draftDuplicate) {
+      .filter(draft -> identityKey(draft.profile().path("profileMeta").path("displayName").asText()).equals(key))
+      .map(ProfileDraft::draftId)
+      .findFirst();
+    if (publishedDuplicate) {
       throw new ProfileCatalogException("displayName already exists: " + displayName);
+    }
+    if (holdingDraftId.isPresent()) {
+      throw new ProfileCatalogException(
+        "displayName already exists: " + displayName + " (held by draft " + holdingDraftId.get() + ")"
+      );
     }
   }
 

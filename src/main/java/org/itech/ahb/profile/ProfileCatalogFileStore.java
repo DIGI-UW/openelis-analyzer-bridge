@@ -89,7 +89,7 @@ final class ProfileCatalogFileStore {
     try {
       Files.delete(draftPath(draftId));
     } catch (IOException exception) {
-      throw new ProfileCatalogException("Cannot remove published profile draft " + draftId, exception);
+      throw new ProfileCatalogException("Cannot remove profile draft " + draftId, exception);
     }
   }
 
