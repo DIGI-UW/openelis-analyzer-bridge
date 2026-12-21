@@ -15,8 +15,8 @@ the client certificate. Use a route that preserves it through to OpenELIS.
 Access to the browser login page alone cannot establish this. A lab allowing
 only outbound connections needs a management route before pairing.
 
-This package pins Analyzer Bridge 3.6.0 by its multi-platform digest,
-`sha256:e314abc717ded8f5b639a77c34b73b955a60342be4ddeeb3ca3c1763d6b45fb9`.
+This package pins Analyzer Bridge 3.7.0 by its multi-platform digest,
+`sha256:2669fcb1802987904d470351def83a8fe87a2954d30332446215731ca0fc09e0`.
 Each installation needs a separate state volume. Never clone an existing
 Bridge identity to a second site.
 
