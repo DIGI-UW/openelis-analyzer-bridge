@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -24,7 +25,7 @@ class ShippedProfileCatalogTest {
 
   private static final Map<String, String> BASELINE_FINGERPRINTS = Map.of(
     "cepheid-genexpert-astm",
-    "sha256:5d2ffee041a71c7d220fe5dda60f69c17a3fef357861fbfa83772c4f916eeca2",
+    "sha256:530896ae704616db7c83f62cc96e0567be21b7ebebdcc95af16f7916dad270ed",
     "hain-fluorocycler-xt",
     "sha256:8f28785af6c5af38859c2b393093eb74d6cc6e4e786b22c587cebfa9e2a2a1ba",
     "hain-fluorocycler-xt-madagascar",
@@ -184,10 +185,38 @@ class ShippedProfileCatalogTest {
       ObjectNode baseline = catalog.require(profileId, 1).profile();
       assertThat(baseline.path("catalog").path("revisionFingerprint").asText()).as(profileId).isEqualTo(fingerprint);
     });
-    // The baseline is revision 1 of every profile until the baseline ships.
+    // The packaged set has one baseline per instrument. Site revisions are stored separately.
     BASELINE_FINGERPRINTS.keySet().forEach(profileId ->
       assertThat(catalog.history(profileId)).as(profileId).hasSize(1)
     );
+  }
+
+  @Test
+  void aDistributionFolderReplacesTheImageSetAndCanIncludeAnUnchangedCoreProfile() throws Exception {
+    ObjectMapper mapper = new ObjectMapper();
+    Path folder = Files.createDirectories(catalogDirectory.resolve("distribution"));
+    Path source = Path.of("src/main/resources/analyzer-profiles/cepheid-genexpert-astm.json");
+    Files.copy(source, folder.resolve(source.getFileName()));
+    ObjectNode local = (ObjectNode) mapper.readTree(source.toFile());
+    local.withObject("profileMeta").put("id", "example.molecular").put("displayName", "Example Molecular");
+    mapper.writeValue(folder.resolve("example.json").toFile(), local);
+
+    ProfileCatalogProperties properties = new ProfileCatalogProperties();
+    properties.setDirectory(catalogDirectory.resolve("site").toString());
+    properties.setShippedPattern(folder.toUri() + "**/*.json");
+    AnalyzerProfileCatalog catalog = new ProfileCatalogConfiguration().analyzerProfileCatalog(
+      properties,
+      new PathMatchingResourcePatternResolver(),
+      mapper,
+      Clock.systemUTC()
+    );
+
+    assertThat(catalog.issues()).isEmpty();
+    assertThat(catalog.latest())
+      .extracting(entry -> entry.profile().at("/profileMeta/id").asText())
+      .containsExactlyInAnyOrder("cepheid-genexpert-astm", "example.molecular");
+    assertThat(catalog.require("cepheid-genexpert-astm", 1).profile().at("/catalog/revisionFingerprint").asText())
+      .isEqualTo(BASELINE_FINGERPRINTS.get("cepheid-genexpert-astm"));
   }
 
   @Test

@@ -63,16 +63,19 @@ OpenELIS ──HTTP POST /api/orders──> [Bridge] ──TCP/MLLP──> Analy
 ```bash
 git clone https://github.com/DIGI-UW/openelis-analyzer-bridge.git
 cd openelis-analyzer-bridge
-
+cp .env.example .env
+mkdir -p imports
+# Set OPENELIS_URL and the private bind address as described below.
 docker compose up -d
-docker logs --follow openelis-analyzer-bridge
+docker compose logs openelis-analyzer-bridge
 ```
 
-`docker-compose.yml` runs the published `itechuw/openelis-analyzer-bridge:latest`
-image, for amd64 and arm64 hosts; it does not build from this checkout. It runs
-the image's default `prod` profile. `SPRING_PROFILES_ACTIVE` selects another;
-the older `SPRING_PROFILE` still works when it is the only one set, and logs a
-warning.
+Use the [standalone installation guide](docs/standalone.md) for remote pairing,
+a synthetic file exercise and upgrades. The default deployment alongside
+OpenELIS uses its own Compose configuration. The standalone package needs only
+Docker Compose and the Bridge release files. Its published Linux image supports
+AMD64 and ARM64 and uses the production profile. Keep the same Compose project
+name across upgrades to reuse its volume.
 
 ### Building from Source
 
@@ -113,7 +116,7 @@ code from the Bridge startup log or the configured pairing code.
 |-----------|---------------|---------|
 | `./configuration.yml` | `/app/configuration.yml` | Runtime configuration |
 | Named volume `bridge-data` | `/data/openelis-analyzer-bridge` | Durable state: delivery outbox, FILE state, saved connections and profile revisions. Keep it across upgrades |
-| `/path/to/import` | `/data/analyzer-imports` | FILE connection directories (optional). FILE directories must lie under `bridge.file.import-roots` (`BRIDGE_FILE_IMPORT_ROOTS`, default `/data/analyzer-imports,/data/analyzer-drops`) |
+| `./imports` or `BRIDGE_IMPORT_DIRECTORY` | `/data/analyzer-imports` | Existing read-only folder for standalone FILE connections |
 | `./analyzer-profiles` | `/app/analyzer-profiles` (read-only) | A distro's complete profile set (optional), selected with `BRIDGE_PROFILE_CATALOG_SHIPPED_PATTERN: "file:/app/analyzer-profiles/**/*.json"` |
 
 ### A distro's profile set

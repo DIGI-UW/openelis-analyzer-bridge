@@ -83,6 +83,11 @@ public record AstmResultParts(
       );
     }
 
+    /** Another component of the same field. */
+    public Field withComponent(int number) {
+      return new Field(recordType, field, number);
+    }
+
     /** The text of this part in a record split on its field delimiter, trimmed; empty when absent. */
     public String read(String[] fields) {
       if (field > fields.length) {

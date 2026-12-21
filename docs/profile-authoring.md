@@ -5,8 +5,10 @@ declares, its result types, units and components, how it recognises control resu
 connection defaults. It names no OpenELIS test, answer label, specimen or lab unit. The contract is
 `contracts/analyzer/v1/analyzer-profile.schema.json`; a profile that sets `"schemaVersion": "2.0"`
 is held to the rules below, and every profile written here (new, duplicated or updated) is 2.0.
-Earlier revisions of a shipped profile stay as they were published, because a revision never
-changes.
+Core currently ships one baseline per profile. A distribution can select its
+[own complete set](../README.md#a-distros-profile-set). Keep every revision
+needed by its saved connections. See [Ship a profile](#ship-a-profile) for
+when to update the baseline or introduce a new revision.
 
 ## Start from a template
 
@@ -16,7 +18,8 @@ written from a template validates with no other edits (`ProfileTemplatesTest`).
 
 ## Cite your sources
 
-Each test names the vendor document and section that defines it in `source`. Sources, in order of
+Each test names the vendor document and section that defines it in `source`, or takes the
+profile's ([State a thing once](#state-a-thing-once)). Sources, in order of
 authority: the vendor's own LIS or host-interface document, then an integration spec, then code.
 A real capture checks a site's setup; it is never a source. Write what you could not verify in
 `docs/profiles/<profile-id>.md` under "Not verified" and leave it out of the profile. One note per
@@ -68,6 +71,44 @@ carries; defaults bind a record to the local component whose code equals it. `su
 record the component receives, in the vendor's HL7 sub-ID notation: the analyte and complementary
 names (`HIV-1&Ct`, `&LOG`). The component with no `sub_identity` takes the main record's call. A
 qualitative component that has a `sub_identity` declares its `values`.
+
+## State a thing once
+
+A file may state three things once instead of on every test. The Bridge writes them out as it
+loads the file, before it computes fingerprints, validates or serves the profile, so a file
+written this way and the same profile written out in full are the same revision.
+
+**Answers.** `value_codes` and `translations` may sit at the top of the profile, keyed by value. A
+test or component that declares a value and gives it no entry of its own takes the profile's:
+codes for each value in `values`, translations for each value in `values` or
+`run_failure_values`. An entry on the test or component replaces the profile's for that value
+only.
+
+```json
+"translations": { "INVALID": ["NON VALIDE", "UNGÜLTIG", "ERRO"] },
+"default_test_mappings": [
+  {
+    "test_code": "HIVVL",
+    "values": ["DETECTED", "NOT DETECTED", "INVALID"],
+    "translations": { "INVALID": ["NON VALIDE", "UNGÜLTIG", "INVALIDO"] }
+  }
+]
+```
+
+The one-text-one-value rule applies within each test and component, after the profile's entries
+are written onto it: two values on different tests may share a translated text.
+
+**Citation.** `source` may sit at the top of the profile. A test without a `source` takes it; a
+test's `source` may state only `document` or only `section`, and takes the other from the
+profile.
+
+**Connection fields.** `contracts/analyzer/v1/standard-connection-fields.json` holds one field for
+each common key. An entry in `connectionFields` that is only `{"key": "host"}` takes that field, in
+its place in the list; write out any field that differs, such as a narrower set of `choices`.
+
+A value at the top that no test or component declares, a test's partial `source` with no
+`source` at the top, or a key with no standard field fails validation. Profiles authored in
+OpenELIS are always written out.
 
 ## A file's test-code column
 
@@ -137,8 +178,22 @@ fields as `R.3.4` (record, field, component):
 ```
 
 With result parts, `resultRecordSelection` is `ALL`: every R record is a result, and a record
-with neither a call nor a number is skipped. A record that names its assay is the main result, so
-its analyte field is read as a result name and not as a sub-identity. The Bridge emits one
+with neither a call, a number nor an off-scale limit is skipped. A record with only an off-scale
+flag and a range (a below-range log line: no value, `<`, `1.60 to 7.00`) is that limit, `<1.60`. A record that names its assay is the main result, so
+its analyte field is read as a result name and not as a sub-identity.
+
+Some assays leave the `testCode` component empty and put the panel's code in component 2 of the
+same field (GeneXpert MTB/RIF Ultra, MTB/XDR and HIV-1 Qual XC). When the profile declares
+`assayName` and `analyte`, such a record is read as follows:
+- A main result that names its result is coded by that name, so each main result keeps an identity
+  of its own, apart from the panel's detail lines.
+- Any other such record is coded by the panel's code.
+
+Without those two parts, or when component 2 is empty as well, the record has no code. A record
+with no code is logged and delivered under its whole test field, which OpenELIS holds unless a
+mapping names that text. A test field longer than a code (255 characters) is cut to its first
+characters and a digest of the whole field, so two fields that differ only past the cut keep codes
+of their own and a replay gives the same code. The Bridge emits one
 Observation per record, with the number in `valueQuantity`, an off-scale flag as
 `Quantity.comparator`, a call beside a number as an interpretation, the flags as sent, the assay
 as `method`, the operator as `performer`, comments as `note`, and a run failure as

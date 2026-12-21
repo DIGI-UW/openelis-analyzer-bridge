@@ -38,6 +38,8 @@ build/
 bin
 node_modules
 /id_file
+/.env
+/imports/
 
 # Test tools (cloned separately)
 tools/astm-mock-server/

@@ -44,6 +44,9 @@ public class ASTMResultParser {
     private static final int R_UNITS_FIELD = 4;
     private static final int R_STARTED_FIELD = 11;
     private static final int R_COMPLETED_FIELD = 12;
+    /** A record delivered under its whole test field keeps the length OpenELIS stores a code in. */
+    private static final int MAX_UNREAD_CODE_LENGTH = 255;
+    private static final int CODE_DIGEST_LENGTH = 32;
     private static final DateTimeFormatter ASTM_DATE = DateTimeFormatter.ofPattern("yyyyMMdd");
     private static final DateTimeFormatter ASTM_DATE_TIME_MINUTES = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
     private static final DateTimeFormatter ASTM_DATE_TIME = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
@@ -132,11 +135,14 @@ public class ASTMResultParser {
                         if (flag.raised() && accession != null && !sampleFlags.contains(raised)) {
                             sampleFlags.add(raised);
                         }
-                    } else if (accession != null) {
+                    } else {
                         AnalyzerResult result = parts == null
-                                ? parseResultRecord(line, resultRecordSelection)
-                                : parseResultRecord(line, resultRecordSelection, parts, reading);
-                        if (result != null) {
+                                ? parseResultRecord(line, resultRecordSelection, accession)
+                                : parseResultRecord(line, resultRecordSelection, parts, reading, accession);
+                        if (result != null && accession == null) {
+                            log.warn("ASTM result record {} has a value but no order record with a specimen ID before it;"
+                                    + " it cannot be delivered", field(line.split(Pattern.quote(FIELD_DELIMITER), -1), 1));
+                        } else if (result != null) {
                             result = result.withControlRecognition(recognitionAssessment);
                             if (recognitionAssessment.matchedRule().isPresent()) {
                                 ControlRecognitionRule rule = recognitionAssessment.matchedRule().orElseThrow();
@@ -242,14 +248,48 @@ public class ASTMResultParser {
     private static SampleFlags.Reported flagOf(String[] fields, AstmResultParts parts, ResultReading reading) {
         String value = AstmResultParts.read(parts.call(), fields);
         if (value.isEmpty()) value = AstmResultParts.read(parts.number(), fields);
-        String assayName = AstmResultParts.read(parts.assayName(), fields);
-        String analyte = assayName.isEmpty() ? AstmResultParts.read(parts.analyte(), fields) : "";
-        String complement = AstmResultParts.read(parts.complement(), fields);
-        String subIdentity = complement.isEmpty() ? analyte : analyte + "&" + complement;
-        SampleFlags.Reported part = subIdentity.isEmpty() ? null : reading.sampleFlags().read(subIdentity, null, value);
+        Identity identity = Identity.of(fields, parts);
+        SampleFlags.Reported part = identity.subIdentity().isEmpty()
+                ? null
+                : reading.sampleFlags().read(identity.subIdentity(), null, value);
         return part != null
                 ? part
-                : reading.sampleFlags().read(AstmResultParts.read(parts.testCode(), fields), assayName, value);
+                : reading.sampleFlags().read(identity.testCode(), identity.assayName(), value);
+    }
+
+    /**
+     * The test and the part of it an R record reports. A record names its test in the profile's test
+     * code part; a record that names its assay is the assay's main result, and its analyte part is not
+     * part of its identity.
+     *
+     * <p>Xpert MTB/RIF Ultra, MTB/XDR and HIV-1 Qual XC instead send a main result with its test code
+     * part empty, the panel's code in component 2 of that field and the result's name (MTB, RIF
+     * Resistance, HIV-1) in the analyte part (OGC-1791). Such a result is coded by its name, as Xpert
+     * MTB/RIF codes its results (MTB, RIF) under its panel code. Each main result then has an identity
+     * of its own, apart from the panel's detail lines, which use the same names under the panel's code
+     * (HIV-1 Qual's HIV-1 line). A record with an empty test code part that names no assay or no result
+     * is coded by its panel code, as {@link #extractTestCode} reads a record without parts. A profile
+     * that does not say where the assay and the result name sit cannot tell such records apart, so
+     * there they have no code. A record coded in its usual part keeps the identity it always had.
+     */
+    private record Identity(String testCode, String subIdentity, String assayName) {
+        private static final int PANEL_CODE_COMPONENT = 2;
+
+        static Identity of(String[] fields, AstmResultParts parts) {
+            String assayName = AstmResultParts.read(parts.assayName(), fields);
+            String analyte = AstmResultParts.read(parts.analyte(), fields);
+            String complement = AstmResultParts.read(parts.complement(), fields);
+            String testCode = AstmResultParts.read(parts.testCode(), fields);
+            if (testCode.isEmpty() && parts.testCode().component() > PANEL_CODE_COMPONENT
+                    && parts.assayName() != null && parts.analyte() != null) {
+                String panelCode = parts.testCode().withComponent(PANEL_CODE_COMPONENT).read(fields);
+                boolean namedMainResult = !panelCode.isEmpty() && !assayName.isEmpty() && !analyte.isEmpty();
+                testCode = namedMainResult ? analyte : panelCode;
+            }
+            String part = assayName.isEmpty() ? analyte : "";
+            String subIdentity = complement.isEmpty() ? part : part + "&" + complement;
+            return new Identity(testCode, subIdentity, assayName);
+        }
     }
 
     private static String getSegmentType(String line) {
@@ -282,7 +322,7 @@ public class ASTMResultParser {
      *       [2]         [3]   [4]
      */
     static AnalyzerResult parseResultRecord(
-            String resultRecord, AstmResultRecordSelection resultRecordSelection) {
+            String resultRecord, AstmResultRecordSelection resultRecordSelection, String accession) {
         String[] fields = resultRecord.split(Pattern.quote(FIELD_DELIMITER));
 
         if (!resultRecordSelection.includes(resultRecord)) {
@@ -290,11 +330,14 @@ public class ASTMResultParser {
         }
 
         String testCode = extractTestCode(fields);
-        if (testCode == null || testCode.isEmpty()) return null;
-
         String value = cleanResultValue(
                 fields.length > R_VALUE_FIELD ? fields[R_VALUE_FIELD] : "");
         if (value == null || value.isEmpty()) return null;
+        if (testCode == null || testCode.isEmpty()) {
+            log.warn("ASTM result record {} of specimen {} has a value but no test code; it cannot be delivered",
+                    field(fields, 1), accession);
+            return null;
+        }
 
         String units = fields.length > R_UNITS_FIELD ? fields[R_UNITS_FIELD].trim() : "";
         String timestamp = testTime(fields);
@@ -312,40 +355,55 @@ public class ASTMResultParser {
 
     /**
      * Parse one R record into every part the profile locates on it. A record with neither a
-     * call nor a number says nothing, so it is not a result.
+     * call, a number nor an off-scale limit says nothing, so it is not a result; one that has only
+     * the limit (a below-range log line: no value, flag "<", range "1.60 to 7.00") is that limit,
+     * with "<1.60" as its raw value. A record with a value but no test code
+     * where {@link Identity} reads one is logged and delivered under its whole test field, so
+     * OpenELIS holds it for the lab to see unless a mapping names that text, rather than losing it
+     * (OGC-1791); one whose test field is blank has nothing to be delivered under and is logged only.
      */
     static AnalyzerResult parseResultRecord(
             String resultRecord, AstmResultRecordSelection resultRecordSelection, AstmResultParts parts,
-            ResultReading reading) {
+            ResultReading reading, String accession) {
         if (!resultRecordSelection.includes(resultRecord)) {
             return null;
         }
         String[] fields = resultRecord.split(Pattern.quote(FIELD_DELIMITER), -1);
-        String testCode = AstmResultParts.read(parts.testCode(), fields);
         String call = AstmResultParts.read(parts.call(), fields);
         String number = AstmResultParts.read(parts.number(), fields);
-        if (testCode.isEmpty() || (call.isEmpty() && number.isEmpty())) {
-            return null;
-        }
-        String assayName = AstmResultParts.read(parts.assayName(), fields);
-        // A record that names its assay is the main result: its analyte field is a result name.
-        String analyte = assayName.isEmpty() ? AstmResultParts.read(parts.analyte(), fields) : "";
-        String complement = AstmResultParts.read(parts.complement(), fields);
-        String subIdentity = complement.isEmpty() ? analyte : analyte + "&" + complement;
         String range = AstmResultParts.read(parts.range(), fields);
         String flag = AstmResultParts.read(parts.flag(), fields);
         boolean offScale = flag.equals("<") || flag.equals(">");
         String comparator = offScale ? flag : null;
         String limit = number.isEmpty() && offScale ? limitOf(range, flag) : null;
-        String canonicalNumber = NumericValue.boundedDecimal(number, reading);
         String canonicalLimit = NumericValue.boundedDecimal(limit, reading);
+        if (call.isEmpty() && number.isEmpty() && canonicalLimit == null) {
+            return null;
+        }
+        Identity identity = Identity.of(fields, parts);
+        String testCode = identity.testCode();
+        if (testCode.isEmpty()) {
+            String testField = field(fields, R_TEST_ID_FIELD);
+            if (testField.isEmpty()) {
+                log.warn("ASTM result record {} of specimen {} has a value but no test field; it cannot be delivered",
+                        field(fields, 1), accession);
+                return null;
+            }
+            testCode = codeOfLength(testField);
+            log.warn("ASTM result record {} of specimen {} has no test code where the profile reads it; delivered"
+                    + " under its test field {}, which OpenELIS holds unless a mapping names it",
+                    field(fields, 1), accession, testCode);
+        }
+        String assayName = identity.assayName();
+        String subIdentity = identity.subIdentity();
+        String canonicalNumber = NumericValue.boundedDecimal(number, reading);
         boolean quantity = canonicalNumber != null || canonicalLimit != null;
         String operator = AstmResultParts.read(parts.operator(), fields);
         String version = AstmResultParts.read(parts.assayVersion(), fields);
         String instrument = AstmResultParts.read(parts.instrument(), fields);
         String status = AstmResultParts.read(parts.status(), fields);
         String units = AstmResultParts.read(parts.unit(), fields);
-        String raw = number.isEmpty() ? call : number;
+        String raw = !number.isEmpty() ? number : !call.isEmpty() ? call : flag + limit;
         RecordParts recordParts = new RecordParts(
                 subIdentity,
                 call.isEmpty() ? null : call,
@@ -369,6 +427,29 @@ public class ASTMResultParser {
             result = result.withTimestamp(time);
         }
         return result.withParts(recordParts);
+    }
+
+    /**
+     * A test field as a code OpenELIS can hold: whole when it fits, else its first characters and a
+     * digest of the whole field, so two fields that differ only past the cut keep codes of their own
+     * and the same field gives the same code on every replay. Characters are counted as OpenELIS
+     * counts them, so no character is split.
+     */
+    static String codeOfLength(String testField) {
+        if (testField.codePointCount(0, testField.length()) <= MAX_UNREAD_CODE_LENGTH) {
+            return testField;
+        }
+        String digest;
+        try {
+            digest = java.util.HexFormat.of()
+                    .formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                            .digest(testField.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                    .substring(0, CODE_DIGEST_LENGTH);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is required of every Java platform", e);
+        }
+        int kept = MAX_UNREAD_CODE_LENGTH - CODE_DIGEST_LENGTH - 1;
+        return testField.substring(0, testField.offsetByCodePoints(0, kept)) + "#" + digest;
     }
 
     /** The range limit an off-scale flag points at: the lower limit of "40.00 to 10000000.00" for "<". */

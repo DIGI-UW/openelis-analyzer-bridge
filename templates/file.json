@@ -9,10 +9,7 @@
   },
   "analyzer_name": "Template file instrument",
   "category": "MOLECULAR",
-  "protocol": {
-    "name": "FILE",
-    "format": "XLSX"
-  },
+  "protocol": { "name": "FILE", "format": "XLSX" },
   "capabilities": {
     "inboundResults": true,
     "outboundOrders": false,
@@ -32,6 +29,17 @@
     "WellPosition": "position"
   },
   "result_value_order": ["result", "interpretation"],
+  "source": {
+    "document": "Vendor document title and revision",
+    "section": "Section that defines this test"
+  },
+  "value_codes": {
+    "VALUE-ONE": [{ "system": "http://loinc.org", "code": "LA00000-0" }],
+    "VALUE-TWO": [{ "system": "http://snomed.info/sct", "code": "000000000" }]
+  },
+  "translations": {
+    "VALUE-ONE": ["The same value in another language"]
+  },
   "default_test_mappings": [
     {
       "test_code": "TEST-CODE",
@@ -40,35 +48,10 @@
       "result_type": "quantitative",
       "test_name_hint": "Name of the test as the instrument shows it",
       "values": ["VALUE-ONE", "VALUE-TWO"],
-      "value_codes": {
-        "VALUE-ONE": [
-          {
-            "system": "http://loinc.org",
-            "code": "LA00000-0"
-          }
-        ],
-        "VALUE-TWO": [
-          {
-            "system": "http://snomed.info/sct",
-            "code": "000000000"
-          }
-        ]
-      },
-      "translations": {
-        "VALUE-ONE": ["The same value in another language"]
-      },
       "call_component": "call",
       "components": [
-        {
-          "code": "call",
-          "label": "Call",
-          "result_type": "qualitative"
-        }
-      ],
-      "source": {
-        "document": "Vendor document title and revision",
-        "section": "Section that defines this test"
-      }
+        { "code": "call", "label": "Call", "result_type": "qualitative" }
+      ]
     }
   ],
   "configDefaults": {
@@ -79,33 +62,9 @@
     "sheetIndex": 0
   },
   "connectionFields": [
-    {
-      "key": "dataFlow",
-      "labelKey": "analyzer.setup.connect.dataFlow",
-      "inputKind": "SELECT",
-      "required": true,
-      "choices": [
-        {
-          "value": "RESULTS_ONLY",
-          "labelKey": "analyzer.setup.connect.dataFlow.resultsOnly"
-        }
-      ]
-    },
-    {
-      "key": "directory",
-      "labelKey": "analyzer.connection.field.directory",
-      "inputKind": "FILE_PATH",
-      "required": true,
-      "choices": []
-    },
-    {
-      "key": "filePattern",
-      "labelKey": "analyzer.connection.field.filePattern",
-      "helpTextKey": "analyzer.connection.field.filePattern.help",
-      "inputKind": "TEXT",
-      "required": true,
-      "choices": []
-    }
+    { "key": "dataFlow" },
+    { "key": "directory" },
+    { "key": "filePattern" }
   ],
   "controlResultRecognition": {
     "mode": "RULES",

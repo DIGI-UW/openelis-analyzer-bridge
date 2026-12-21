@@ -1,7 +1,11 @@
 # Cepheid example messages
 
-ASTM example messages copied from Cepheid's LIS guidance, one message per file, wrapped
-lines joined. The tests replay each one against the shipped GeneXpert profile.
+The tests replay one ASTM message per file against the shipped GeneXpert profile.
+The numbered and HIV files reproduce Cepheid examples with wrapped lines joined.
+
+- `xpress-*.astm` are synthetic examples of the negative, positive and presumptive
+  outcomes in the [March 2020 guide](../../../docs/profiles/cepheid-genexpert-astm.md).
+  They keep the separate E and N2 records, with demonstration identifiers and readings.
 
 - `hivvl-*.astm`: Cepheid 303-0251 Rev. A, section 2.1.1 (Xpert HIV-1 Viral Load XC).
 - `302-7279-<section>.astm`: Cepheid 302-7279 Rev. A, the section number is the example's

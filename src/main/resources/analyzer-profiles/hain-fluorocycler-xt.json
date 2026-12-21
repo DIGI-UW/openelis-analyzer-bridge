@@ -11,10 +11,7 @@
   "manufacturer": "Bruker",
   "model": "FluoroCycler XT",
   "category": "MOLECULAR",
-  "protocol": {
-    "name": "FILE",
-    "format": "XLSX"
-  },
+  "protocol": { "name": "FILE", "format": "XLSX" },
   "capabilities": {
     "inboundResults": true,
     "outboundOrders": false,
@@ -34,6 +31,42 @@
     "WellPosition": "position"
   },
   "result_value_order": ["result", "interpretation"],
+  "source": {
+    "document": "Bruker FluoroCycler XT, Molecular PCR Flat File Import Spec v1.0 (openelis-work designs/analyzer-integration)",
+    "section": "3.2, 4.1 to 4.3"
+  },
+  "value_codes": {
+    "DETECTED": [
+      { "system": "http://loinc.org", "code": "LA11882-0" },
+      { "system": "http://snomed.info/sct", "code": "260373001" },
+      {
+        "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+        "code": "1301"
+      }
+    ],
+    "NOT DETECTED": [
+      { "system": "http://loinc.org", "code": "LA11883-8" },
+      { "system": "http://snomed.info/sct", "code": "260415000" },
+      {
+        "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+        "code": "1302"
+      }
+    ],
+    "INVALID": [
+      { "system": "http://loinc.org", "code": "LA15841-2" },
+      {
+        "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+        "code": "163611"
+      }
+    ],
+    "INDETERMINATE": [
+      { "system": "http://snomed.info/sct", "code": "82334004" },
+      {
+        "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
+        "code": "1138"
+      }
+    ]
+  },
   "default_test_mappings": [
     {
       "test_code": "VIH-1",
@@ -42,68 +75,10 @@
       "result_type": "quantitative",
       "test_name_hint": "HIV-1 viral load",
       "values": ["DETECTED", "NOT DETECTED", "INVALID", "INDETERMINATE"],
-      "value_codes": {
-        "DETECTED": [
-          {
-            "system": "http://loinc.org",
-            "code": "LA11882-0"
-          },
-          {
-            "system": "http://snomed.info/sct",
-            "code": "260373001"
-          },
-          {
-            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
-            "code": "1301"
-          }
-        ],
-        "NOT DETECTED": [
-          {
-            "system": "http://loinc.org",
-            "code": "LA11883-8"
-          },
-          {
-            "system": "http://snomed.info/sct",
-            "code": "260415000"
-          },
-          {
-            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
-            "code": "1302"
-          }
-        ],
-        "INVALID": [
-          {
-            "system": "http://loinc.org",
-            "code": "LA15841-2"
-          },
-          {
-            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
-            "code": "163611"
-          }
-        ],
-        "INDETERMINATE": [
-          {
-            "system": "http://snomed.info/sct",
-            "code": "82334004"
-          },
-          {
-            "system": "https://openconceptlab.org/orgs/CIEL/sources/CIEL",
-            "code": "1138"
-          }
-        ]
-      },
       "call_component": "call",
       "components": [
-        {
-          "code": "call",
-          "label": "Call",
-          "result_type": "qualitative"
-        }
-      ],
-      "source": {
-        "document": "Bruker FluoroCycler XT, Molecular PCR Flat File Import Spec v1.0 (openelis-work designs/analyzer-integration)",
-        "section": "3.2, 4.1 to 4.3"
-      }
+        { "code": "call", "label": "Call", "result_type": "qualitative" }
+      ]
     }
   ],
   "configDefaults": {
@@ -114,33 +89,9 @@
     "sheetIndex": 0
   },
   "connectionFields": [
-    {
-      "key": "dataFlow",
-      "labelKey": "analyzer.setup.connect.dataFlow",
-      "inputKind": "SELECT",
-      "required": true,
-      "choices": [
-        {
-          "value": "RESULTS_ONLY",
-          "labelKey": "analyzer.setup.connect.dataFlow.resultsOnly"
-        }
-      ]
-    },
-    {
-      "key": "directory",
-      "labelKey": "analyzer.connection.field.directory",
-      "inputKind": "FILE_PATH",
-      "required": true,
-      "choices": []
-    },
-    {
-      "key": "filePattern",
-      "labelKey": "analyzer.connection.field.filePattern",
-      "helpTextKey": "analyzer.connection.field.filePattern.help",
-      "inputKind": "TEXT",
-      "required": true,
-      "choices": []
-    }
+    { "key": "dataFlow" },
+    { "key": "directory" },
+    { "key": "filePattern" }
   ],
   "controlResultRecognition": {
     "mode": "RULES",
