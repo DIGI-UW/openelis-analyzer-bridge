@@ -16,17 +16,17 @@ FROM --platform=$BUILDPLATFORM maven:3.9.16-eclipse-temurin-21 AS build
 # that changes only when a pom does. The library is installed empty so that the Bridge's pom
 # resolves. The Bridge jar is not repackaged here: without source it has no main class.
 #
-COPY ./astm-http-lib/pom.xml /build/astm-http-lib/pom.xml
-COPY ./pom.xml /build/pom.xml
+ADD ./astm-http-lib/pom.xml /build/astm-http-lib/pom.xml
+ADD ./pom.xml /build/pom.xml
 RUN mvn -B -f /build/astm-http-lib/pom.xml clean install -DskipTests \
   && mvn -B -f /build/pom.xml clean package -DskipTests -Dspring-boot.repackage.skip=true
 
 ##
 # Build Project
 #
-COPY ./astm-http-lib/src /build/astm-http-lib/src
-COPY ./contracts /build/contracts
-COPY ./src /build/src
+ADD ./astm-http-lib/src /build/astm-http-lib/src
+ADD ./contracts /build/contracts
+ADD ./src /build/src
 RUN mvn -B -f /build/astm-http-lib/pom.xml clean install -DskipTests \
   && mvn -B -f /build/pom.xml clean package -DskipTests
 
