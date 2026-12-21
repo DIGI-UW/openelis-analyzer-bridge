@@ -3,29 +3,32 @@
 #
 # The jar is the same on every platform, so it is built once, natively, and only the run stage
 # is built per target platform.
-FROM --platform=$BUILDPLATFORM maven:3.9.16-eclipse-temurin-21 AS build
-##
-# Copy Source Code and Build Dependencies
 #
-ADD ./astm-http-lib/pom.xml /build/astm-http-lib/pom.xml
-WORKDIR /build/astm-http-lib
-RUN --mount=type=cache,target=/root/.m2,sharing=locked \
-  mvn dependency:go-offline
-ADD ./astm-http-lib/src /build/astm-http-lib/src
+# Maven's downloads go into the image layers. A layer comes back from a build cache on a machine
+# that has never built this image. A cache mount does not, and a step that reruns there
+# downloads everything again.
+FROM --platform=$BUILDPLATFORM maven:3.9.16-eclipse-temurin-21 AS build
+
+##
+# Dependencies
+#
+# Both builds run once with only their poms, so every dependency and plugin lands in a layer
+# that changes only when a pom does. The library is installed empty so that the Bridge's pom
+# resolves. The Bridge jar is not repackaged here: without source it has no main class.
+#
+COPY ./astm-http-lib/pom.xml /build/astm-http-lib/pom.xml
+COPY ./pom.xml /build/pom.xml
+RUN mvn -B -f /build/astm-http-lib/pom.xml clean install -DskipTests \
+  && mvn -B -f /build/pom.xml clean package -DskipTests -Dspring-boot.repackage.skip=true
 
 ##
 # Build Project
 #
-WORKDIR /build
-ADD ./pom.xml /build/pom.xml
-ADD ./contracts /build/contracts
-ADD ./src /build/src
-
-# Build library and main project in a single RUN to share .m2 repository
-# This ensures the locally installed library is available for the main project build
-RUN --mount=type=cache,target=/root/.m2,sharing=locked \
-  cd /build/astm-http-lib && mvn clean install -DskipTests && \
-  cd /build && mvn clean package -DskipTests
+COPY ./astm-http-lib/src /build/astm-http-lib/src
+COPY ./contracts /build/contracts
+COPY ./src /build/src
+RUN mvn -B -f /build/astm-http-lib/pom.xml clean install -DskipTests \
+  && mvn -B -f /build/pom.xml clean package -DskipTests
 
 ##
 # Run Stage
