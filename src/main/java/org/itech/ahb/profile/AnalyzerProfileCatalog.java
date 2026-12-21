@@ -46,6 +46,7 @@ public final class AnalyzerProfileCatalog {
   private final ProfileCatalogFileStore store;
   private final ProfileFingerprintService fingerprints = new ProfileFingerprintService();
   private final AnalyzerProfileValidator validator;
+  private final ProfileShorthand shorthand;
   private final ControlRecognitionAuthoring controlRecognitionAuthoring;
   private final Map<String, TreeMap<Integer, ProfileRevision>> revisions = new TreeMap<>();
   private final Map<String, ProfileDraft> drafts = new TreeMap<>();
@@ -75,6 +76,7 @@ public final class AnalyzerProfileCatalog {
     this.ids = ids;
     store = new ProfileCatalogFileStore(catalogDirectory, objectMapper);
     validator = new AnalyzerProfileValidator(objectMapper);
+    shorthand = new ProfileShorthand(objectMapper);
     controlRecognitionAuthoring = new ControlRecognitionAuthoring(objectMapper);
     loadShipped(shippedProfiles);
     loadPersistedRevisions();
@@ -158,6 +160,7 @@ public final class AnalyzerProfileCatalog {
 
     String normalizedActor = requireText(actor, "actor");
     ObjectNode profile = candidate.deepCopy();
+    expandShorthand(profile, "Profile draft");
     profile.put("$schema", PROFILE_SCHEMA);
     profile.put("schemaVersion", AUTHORED_SCHEMA_VERSION);
     ObjectNode profileMeta = profileMetadata(profile);
@@ -414,6 +417,7 @@ public final class AnalyzerProfileCatalog {
           throw new ProfileCatalogException("Shipped profile must declare source SHIPPED: " + resource.getFilename());
         }
         foldRetiredFields(profile, "Shipped profile " + resource.getFilename());
+        expandShorthand(profile, "Shipped profile " + resource.getFilename());
         computeFingerprints(profile, "Shipped profile " + resource.getFilename());
         validatePublished(profile);
         add(
@@ -493,6 +497,7 @@ public final class AnalyzerProfileCatalog {
     );
     validatePersistedOrigin(profile, publication.action(), path);
     foldRetiredFields(profile, "Persisted profile " + path);
+    expandShorthand(profile, "Persisted profile " + path);
     computeFingerprints(profile, "Persisted profile " + path);
     validatePublished(profile);
     add(new ProfileRevision(profile, publication));
@@ -513,6 +518,7 @@ public final class AnalyzerProfileCatalog {
         throw new ProfileCatalogException("Persisted draft cannot contain catalog metadata: " + path);
       }
       foldRetiredFields(profile, "Persisted draft " + path);
+      expandShorthand(profile, "Persisted draft " + path);
       ProfileDraft draft = new ProfileDraft(
         draftId,
         ProfileDraftKind.valueOf(requireText(document.path("kind").asText(null), "draft kind")),
@@ -539,6 +545,18 @@ public final class AnalyzerProfileCatalog {
     if (TestCodings.foldRetiredNormalizedCoding(profile)) {
       log.info("{} named a test by normalized_coding; it loads with that coding in codings", description);
     }
+  }
+
+  /**
+   * Writes out what the file states once, before the profile is fingerprinted, validated or served,
+   * so a file and its written-out twin are the same revision.
+   */
+  private void expandShorthand(ObjectNode profile, String description) {
+    List<String> problems = shorthand.issues(profile);
+    if (!problems.isEmpty()) {
+      throw new ProfileCatalogException(description + " cannot be written out: " + String.join("; ", problems));
+    }
+    shorthand.expand(profile);
   }
 
   private void validatePublished(ObjectNode profile) {

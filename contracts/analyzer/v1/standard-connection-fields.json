@@ -1,0 +1,132 @@
+[
+  {
+    "key": "dataFlow",
+    "labelKey": "analyzer.setup.connect.dataFlow",
+    "inputKind": "SELECT",
+    "required": true,
+    "choices": [
+      {
+        "value": "RESULTS_ONLY",
+        "labelKey": "analyzer.setup.connect.dataFlow.resultsOnly"
+      }
+    ]
+  },
+  {
+    "key": "transport",
+    "labelKey": "analyzer.connection.field.transport",
+    "inputKind": "SELECT",
+    "required": true,
+    "choices": [
+      {
+        "value": "RS-232",
+        "labelKey": "analyzer.connection.transport.RS-232"
+      },
+      {
+        "value": "TCP/IP",
+        "labelKey": "analyzer.connection.transport.TCP/IP"
+      }
+    ]
+  },
+  {
+    "key": "connectionRole",
+    "labelKey": "analyzer.connection.field.connectionRole",
+    "inputKind": "SELECT",
+    "required": true,
+    "choices": [
+      {
+        "value": "SERVER",
+        "labelKey": "analyzer.connection.role.server"
+      },
+      {
+        "value": "CLIENT",
+        "labelKey": "analyzer.connection.role.client"
+      }
+    ],
+    "visibleWhen": {
+      "fieldKey": "transport",
+      "operator": "NOT_EQUALS",
+      "value": "RS-232"
+    }
+  },
+  {
+    "key": "host",
+    "labelKey": "analyzer.connection.field.host",
+    "helpTextKey": "analyzer.connection.field.host.help",
+    "inputKind": "TEXT",
+    "required": false,
+    "choices": [],
+    "visibleWhen": {
+      "fieldKey": "transport",
+      "operator": "EQUALS",
+      "value": "TCP/IP"
+    }
+  },
+  {
+    "key": "port",
+    "labelKey": "analyzer.connection.field.port",
+    "inputKind": "NUMBER",
+    "required": true,
+    "choices": [],
+    "visibleWhen": {
+      "fieldKey": "transport",
+      "operator": "EQUALS",
+      "value": "TCP/IP"
+    }
+  },
+  {
+    "key": "senderId",
+    "labelKey": "analyzer.connection.field.senderId",
+    "helpTextKey": "analyzer.connection.field.senderId.help",
+    "inputKind": "TEXT",
+    "required": false,
+    "choices": [],
+    "visibleWhen": {
+      "fieldKey": "transport",
+      "operator": "EQUALS",
+      "value": "TCP/IP"
+    }
+  },
+  {
+    "key": "serialPort",
+    "labelKey": "analyzer.connection.field.serialPort",
+    "inputKind": "TEXT",
+    "required": true,
+    "choices": [],
+    "visibleWhen": {
+      "fieldKey": "transport",
+      "operator": "EQUALS",
+      "value": "RS-232"
+    }
+  },
+  {
+    "key": "numberFormat",
+    "labelKey": "analyzer.connection.field.numberFormat",
+    "inputKind": "SELECT",
+    "required": false,
+    "choices": [
+      {
+        "value": ".",
+        "labelKey": "analyzer.connection.numberFormat.point"
+      },
+      {
+        "value": ",",
+        "labelKey": "analyzer.connection.numberFormat.comma"
+      }
+    ]
+  },
+  {
+    "key": "directory",
+    "labelKey": "analyzer.connection.field.directory",
+    "inputKind": "FILE_PATH",
+    "required": true,
+    "choices": []
+  },
+  {
+    "key": "filePattern",
+    "labelKey": "analyzer.connection.field.filePattern",
+    "helpTextKey": "analyzer.connection.field.filePattern.help",
+    "inputKind": "TEXT",
+    "required": true,
+    "choices": []
+  }
+]

@@ -120,6 +120,18 @@
       "type": "array",
       "items": { "$ref": "#/$defs/testMapping" }
     },
+    "value_codes": {
+      "$ref": "#/$defs/valueCodes",
+      "description": "Codes stated once for the whole profile. A test or part that declares a value and gives it no codes of its own takes these; the Bridge writes them onto each such test or part as it loads the file."
+    },
+    "translations": {
+      "$ref": "#/$defs/valueTranslations",
+      "description": "Translations stated once for the whole profile. A test or part that declares a value, or lists it as a run failure, and gives it no translations of its own takes these; the Bridge writes them onto each such test or part as it loads the file."
+    },
+    "source": {
+      "$ref": "#/$defs/vendorSource",
+      "description": "The citation most tests share, stated once. A test without a source takes it; a test's source may state only the field that differs. The Bridge writes it onto each test as it loads the file."
+    },
     "sample_flags": {
       "type": "object",
       "additionalProperties": false,
@@ -144,7 +156,9 @@
     "connectionFields": {
       "type": "array",
       "minItems": 1,
-      "items": { "$ref": "#/$defs/connectionField" }
+      "items": {
+        "oneOf": [{ "$ref": "#/$defs/connectionField" }, { "$ref": "#/$defs/standardConnectionField" }]
+      }
     },
     "controlResultRecognition": { "$ref": "#/$defs/controlResultRecognition" },
     "catalog": { "$ref": "#/$defs/catalogMetadata" },
@@ -264,6 +278,13 @@
         "operator": { "enum": ["EQUALS", "NOT_EQUALS", "IN", "NOT_IN"] },
         "value": { "$ref": "#/$defs/jsonValue" }
       }
+    },
+    "standardConnectionField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key"],
+      "properties": { "key": { "$ref": "#/$defs/nonBlank" } },
+      "description": "A connection field named only by its key: the Bridge takes the field from standard-connection-fields.json as it loads the file."
     },
     "connectionField": {
       "type": "object",
@@ -461,7 +482,7 @@
           "items": { "$ref": "#/$defs/testComponent" }
         },
         "assay": { "$ref": "#/$defs/assay" },
-        "source": { "$ref": "#/$defs/vendorSource" }
+        "source": { "$ref": "#/$defs/testSource" }
       },
       "allOf": [
         {
@@ -563,6 +584,16 @@
         "document": { "$ref": "#/$defs/nonBlank" },
         "section": { "$ref": "#/$defs/nonBlank" }
       }
+    },
+    "testSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "document": { "$ref": "#/$defs/nonBlank" },
+        "section": { "$ref": "#/$defs/nonBlank" }
+      },
+      "description": "A test's citation. Either field may be left out when the profile states a source, which supplies it."
     },
     "numberFormat": {
       "enum": [".", ","],
