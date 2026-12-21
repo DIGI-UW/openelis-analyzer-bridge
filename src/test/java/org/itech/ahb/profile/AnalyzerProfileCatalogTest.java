@@ -223,6 +223,30 @@ class AnalyzerProfileCatalogTest {
   }
 
   @Test
+  void aNameHeldOnlyByADraftIsReportedWithTheDraftThatHoldsIt() {
+    var held = catalog.createDraft("Site Draft Profile", "profile-creator");
+
+    assertThatThrownBy(() -> catalog.createDraft(" site draft profile ", "profile-creator"))
+      .isInstanceOf(ProfileCatalogException.class)
+      .hasMessage("displayName already exists: site draft profile (held by draft " + held.draftId() + ")");
+    assertThatThrownBy(() -> catalog.createDraft("Bruker FluoroCycler XT", "profile-creator"))
+      .isInstanceOf(ProfileCatalogException.class)
+      .hasMessage("displayName already exists: Bruker FluoroCycler XT");
+  }
+
+  @Test
+  void discardingADraftRemovesItAndFreesItsName() {
+    var draft = catalog.createDraft("Site Draft Profile", "profile-creator");
+
+    catalog.discardDraft(draft.draftId());
+
+    assertThat(catalog.drafts()).isEmpty();
+    assertThatThrownBy(() -> catalog.requireDraft(draft.draftId())).isInstanceOf(ProfileNotFoundException.class);
+    assertThat(catalog.createDraft("Site Draft Profile", "profile-creator").draftId()).isNotEqualTo(draft.draftId());
+    assertThatThrownBy(() -> catalog.discardDraft(draft.draftId())).isInstanceOf(ProfileNotFoundException.class);
+  }
+
+  @Test
   void duplicateRejectsNormalizedNamesAlreadyUsedByPublishedProfilesOrDrafts() {
     assertThatThrownBy(
       () -> catalog.duplicateDraft("genexpert-astm", 1, "  bruker fluorocycler xt  ", "profile-duplicator")

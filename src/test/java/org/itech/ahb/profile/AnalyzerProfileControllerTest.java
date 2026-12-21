@@ -75,6 +75,26 @@ class AnalyzerProfileControllerTest {
   }
 
   @Test
+  void discardsADraftAndReportsAnUnknownOneAsNotFound() throws Exception {
+    MvcResult createdResult = mockMvc
+      .perform(
+        post("/api/profiles/drafts")
+          .contentType(MediaType.APPLICATION_JSON)
+          .content("{\"actor\":\"profile-creator\",\"displayName\":\"Site File Profile\"}")
+      )
+      .andExpect(status().isCreated())
+      .andReturn();
+    String draftId = objectMapper
+      .readTree(createdResult.getResponse().getContentAsByteArray())
+      .path("draftId")
+      .asText();
+
+    mockMvc.perform(delete("/api/profiles/drafts/{draftId}", draftId)).andExpect(status().isNoContent());
+    mockMvc.perform(get("/api/profiles/drafts")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    mockMvc.perform(delete("/api/profiles/drafts/{draftId}", draftId)).andExpect(status().isNotFound());
+  }
+
+  @Test
   void createsEditsAndPublishesADraftWithoutAnImmediateProfileRevision() throws Exception {
     MvcResult createdResult = mockMvc
       .perform(
