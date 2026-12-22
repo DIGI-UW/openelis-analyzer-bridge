@@ -3,8 +3,8 @@
 A profile describes an instrument model and nothing about a site: its codes, the values it
 declares, its result types, units and components, how it recognises control results, and its
 connection defaults. It names no OpenELIS test, answer label, specimen or lab unit. The contract is
-`contracts/analyzer/v1/analyzer-profile.schema.json`; a profile that sets `"schemaVersion": "2.0"`
-is held to the rules below, and every profile written here (new, duplicated or updated) is 2.0.
+`contracts/analyzer/v1/analyzer-profile.schema.json`. Every profile sets `"schemaVersion": "2.0"`
+and is held to the rules below; no earlier version is read.
 Core currently ships one baseline per profile. A distribution can select its
 [own complete set](../README.md#a-distros-profile-set). Keep every revision
 needed by its saved connections. See [Ship a profile](#ship-a-profile) for
@@ -46,8 +46,7 @@ the value translations.
 | `assay`              | `{name, version}` as the instrument reports them                                                                                                      |
 | `source`             | `{document, section}`                                                                                                                                 |
 
-`specimen_type_hint` and `result_value_hints` are not part of the contract. A categorical test has
-`values`. A quantitative test may have `values` only when it names a `call_component`.
+A categorical test has `values`. A quantitative test may have `values` only when it names a `call_component`.
 
 A coding's `system` is a standard system's URI (LOINC `http://loinc.org`, SNOMED CT
 `http://snomed.info/sct`, CIEL `https://openconceptlab.org/orgs/CIEL/sources/CIEL`) or the

@@ -49,21 +49,6 @@ class AnalyzerProfileContractTest {
   }
 
   @Test
-  @DisplayName("complete ASTM and FILE profiles can supply an optional specimen hint")
-  void specimenHintIsOptionalAndNonblank() throws IOException {
-    for (String fixtureName : PROFILE_FIXTURES) {
-      ObjectNode profile = fixture(fixtureName).deepCopy();
-      ObjectNode mapping = (ObjectNode) profile.path("default_test_mappings").get(0);
-      mapping.put("specimen_type_hint", "Plasma");
-      assertTrue(PROFILE_SCHEMA.validate(profile).isEmpty(), fixtureName);
-      mapping.put("specimen_type_hint", "");
-      assertFalse(PROFILE_SCHEMA.validate(profile).isEmpty(), fixtureName);
-      mapping.remove("specimen_type_hint");
-      assertTrue(PROFILE_SCHEMA.validate(profile).isEmpty(), fixtureName);
-    }
-  }
-
-  @Test
   @DisplayName("every profile retains runtime communication and analyzer-instance defaults")
   void profilesRetainBothResponsibilities() throws IOException {
     for (String fixtureName : PROFILE_FIXTURES) {
@@ -176,6 +161,41 @@ class AnalyzerProfileContractTest {
       owner.set(setting, value);
       assertFalse(PROFILE_SCHEMA.validate(profile).isEmpty(), setting + " as " + value.getNodeType());
     }
+  }
+
+  @Test
+  @DisplayName("A profile is written to the one current contract")
+  void anEarlierContractVersionIsRefused() throws IOException {
+    for (String fixtureName : List.of("analyzer-profile-astm.json", "analyzer-profile-file.json")) {
+      ObjectNode profile = fixture(fixtureName).deepCopy();
+      assertEquals("2.0", profile.path("schemaVersion").asText(), fixtureName);
+      assertTrue(PROFILE_SCHEMA.validate(profile).isEmpty(), fixtureName);
+
+      profile.put("schemaVersion", "1.0");
+      assertFalse(PROFILE_SCHEMA.validate(profile).isEmpty(), fixtureName);
+    }
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @DisplayName("A test cannot carry what an earlier contract allowed")
+  @CsvSource({ "normalized_coding", "specimen_type_hint", "result_value_hints" })
+  void anEarlierTestFieldIsRefused(String field) throws IOException {
+    ObjectNode profile = fixture("analyzer-profile-astm.json").deepCopy();
+    ObjectNode test = (ObjectNode) profile.withArray("default_test_mappings").get(0);
+
+    for (JsonNode value : List.of(TextNode.valueOf("value"), JSON.createObjectNode().put("key", "value"))) {
+      test.set(field, value);
+      assertFalse(PROFILE_SCHEMA.validate(profile).isEmpty(), field + " as " + value.getNodeType());
+    }
+  }
+
+  @Test
+  @DisplayName("A profile has no authoring block")
+  void authoringIsRefused() throws IOException {
+    ObjectNode profile = fixture("analyzer-profile-astm.json").deepCopy();
+    profile.putObject("authoring").put("notes", "notes");
+
+    assertFalse(PROFILE_SCHEMA.validate(profile).isEmpty());
   }
 
   @Test

@@ -321,10 +321,11 @@ public final class AnalyzerProfileCatalog {
       return Optional.empty();
     }
     TreeMap<Integer, ProfileRevision> history = revisions.get(profileId);
-    String reason = "%s revision %d could not be loaded, so the analyzer type is unavailable until it is corrected".formatted(
-        profileId,
-        unloaded
-      );
+    String reason =
+      "%s revision %d could not be loaded, so the analyzer type is unavailable until it is corrected".formatted(
+          profileId,
+          unloaded
+        );
     if (history == null || history.isEmpty()) {
       return Optional.of(reason);
     }
@@ -457,7 +458,6 @@ public final class AnalyzerProfileCatalog {
         if (!"SHIPPED".equals(metadata.path("source").asText())) {
           throw new ProfileCatalogException("Shipped profile must declare source SHIPPED: " + resource.getFilename());
         }
-        foldRetiredFields(profile, "Shipped profile " + resource.getFilename());
         expandShorthand(profile, "Shipped profile " + resource.getFilename());
         computeFingerprints(profile, "Shipped profile " + resource.getFilename());
         validatePublished(profile);
@@ -552,7 +552,6 @@ public final class AnalyzerProfileCatalog {
       parseInstant(publicationNode.path("markedAt").asText(null), path)
     );
     validatePersistedOrigin(profile, publication.action(), path);
-    foldRetiredFields(profile, "Persisted profile " + path);
     expandShorthand(profile, "Persisted profile " + path);
     computeFingerprints(profile, "Persisted profile " + path);
     validatePublished(profile);
@@ -573,7 +572,6 @@ public final class AnalyzerProfileCatalog {
       if (profile.has("catalog")) {
         throw new ProfileCatalogException("Persisted draft cannot contain catalog metadata: " + path);
       }
-      foldRetiredFields(profile, "Persisted draft " + path);
       expandShorthand(profile, "Persisted draft " + path);
       ProfileDraft draft = new ProfileDraft(
         draftId,
@@ -593,13 +591,6 @@ public final class AnalyzerProfileCatalog {
       }
     } catch (IllegalArgumentException exception) {
       throw new ProfileCatalogException("Cannot load persisted profile draft " + path, exception);
-    }
-  }
-
-  /** Rewrites what an earlier contract allowed and this one retires, as the file loads. */
-  private void foldRetiredFields(ObjectNode profile, String description) {
-    if (TestCodings.foldRetiredNormalizedCoding(profile)) {
-      log.info("{} named a test by normalized_coding; it loads with that coding in codings", description);
     }
   }
 
@@ -708,22 +699,10 @@ public final class AnalyzerProfileCatalog {
     return draftId;
   }
 
-  /**
-   * A published profile as a draft: the contract bans the hints an earlier profile may carry, so
-   * a copy of one starts without them.
-   */
+  /** A published profile as a draft: the same profile without the catalog's own metadata. */
   private static ObjectNode authoredCopy(ObjectNode publishedProfile) {
     ObjectNode profile = publishedProfile.deepCopy();
     profile.remove("catalog");
-    profile.put("schemaVersion", AUTHORED_SCHEMA_VERSION);
-    profile
-      .path("default_test_mappings")
-      .forEach(mapping -> {
-        if (mapping instanceof ObjectNode test) {
-          test.remove("specimen_type_hint");
-          test.remove("result_value_hints");
-        }
-      });
     return profile;
   }
 

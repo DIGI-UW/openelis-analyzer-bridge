@@ -64,27 +64,6 @@ class AnalyzerProfileCatalogTest {
   }
 
   @Test
-  void valueHintsUseDeclaredRawValuesAndRemainOptional() throws Exception {
-    AnalyzerProfileValidator validator = new AnalyzerProfileValidator(objectMapper);
-    for (String fixture : List.of("analyzer-profile-astm.json", "analyzer-profile-file.json")) {
-      ObjectNode profile = publishedFixture(fixture);
-      ObjectNode mapping = (ObjectNode) profile.path("default_test_mappings").get(0);
-      mapping.put("result_type", "qualitative");
-      mapping.putArray("values").add("RAW POSITIVE");
-      ObjectNode hints = mapping.putObject("result_value_hints");
-      hints.put("RAW POSITIVE", "Target detected");
-      assertThat(validator.validationIssues(profile)).isEmpty();
-      hints.put("RAW POSITIVE", "");
-      assertThat(validator.validationIssues(profile)).isNotEmpty();
-      hints.removeAll();
-      hints.put("UNDECLARED", "Target detected");
-      assertThat(validator.validationIssues(profile)).anyMatch(issue -> issue.contains("declared raw value"));
-      mapping.remove("result_value_hints");
-      assertThat(validator.validationIssues(profile)).isEmpty();
-    }
-  }
-
-  @Test
   void aProfileAuthoredHereIsWrittenToTheBaselineContract() throws Exception {
     var draft = catalog.createDraft("Baseline Bench", "profile-creator");
     String profileId = draft.profile().path("profileMeta").path("id").asText();
@@ -97,38 +76,6 @@ class AnalyzerProfileCatalogTest {
     var withHint = catalog.updateDraft(draft.draftId(), candidate, "profile-editor");
     assertThat(withHint.profile().path("schemaVersion").asText()).isEqualTo("2.0");
     assertThat(withHint.validationIssues()).anyMatch(issue -> issue.contains("specimen_type_hint"));
-  }
-
-  @Test
-  void duplicatingAnEarlierProfileDropsTheSiteHintsTheContractRemoved() throws Exception {
-    ObjectNode source = publishedFixture("analyzer-profile-file.json");
-    source.path("default_test_mappings").forEach(mapping -> ((ObjectNode) mapping).put("specimen_type_hint", "Plasma"));
-    ObjectNode sourceMeta = (ObjectNode) source.path("catalog");
-    sourceMeta.put(
-      "recognitionFingerprint",
-      fingerprints.recognitionFingerprint(source.path("controlResultRecognition"))
-    );
-    sourceMeta.put("revisionFingerprint", fingerprints.revisionFingerprint(source));
-    var withHints = new AnalyzerProfileCatalog(
-      catalogDirectory,
-      List.of(resource(source)),
-      objectMapper,
-      Clock.fixed(NOW, ZoneOffset.UTC),
-      () -> UUID.fromString("00000000-0000-0000-0000-0000000000a1")
-    );
-
-    var copy = withHints.duplicateDraft(
-      source.path("profileMeta").path("id").asText(),
-      source.path("catalog").path("revision").asInt(),
-      "Hint-free copy",
-      "profile-creator"
-    );
-
-    assertThat(copy.profile().path("schemaVersion").asText()).isEqualTo("2.0");
-    copy
-      .profile()
-      .path("default_test_mappings")
-      .forEach(mapping -> assertThat(mapping.has("specimen_type_hint")).isFalse());
   }
 
   @Test
@@ -495,34 +442,6 @@ class AnalyzerProfileCatalogTest {
     assertThat(servedFingerprint)
       .isEqualTo(new ProfileFingerprintService().revisionFingerprint(served))
       .isNotEqualTo(published.path("catalog").path("revisionFingerprint").asText());
-  }
-
-  @Test
-  void aRevisionSavedWithTheRetiredNormalizedCodingLoadsWithItInCodings() throws Exception {
-    ObjectNode published = publishedFixture("analyzer-profile-file.json");
-    ObjectNode saved = published.deepCopy();
-    ObjectNode test = (ObjectNode) saved.path("default_test_mappings").get(0);
-    test
-      .putObject("normalized_coding")
-      .put("system", "https://lab.example.org/concepts")
-      .put("code", "hiv-vl")
-      .put("display", "HIV viral load");
-
-    AnalyzerProfileCatalog loaded = new AnalyzerProfileCatalog(
-      catalogDirectory,
-      List.of(resource(saved, "saved-under-1.0.json")),
-      objectMapper,
-      Clock.fixed(NOW, ZoneOffset.UTC)
-    );
-
-    assertThat(loaded.issues()).isEmpty();
-    JsonNode served = loaded
-      .require(published.path("profileMeta").path("id").asText(), published.path("catalog").path("revision").asInt())
-      .profile()
-      .path("default_test_mappings")
-      .get(0);
-    assertThat(served.has("normalized_coding")).isFalse();
-    assertThat(served.path("codings").toString()).contains("hiv-vl").contains("HIV viral load");
   }
 
   @Test
