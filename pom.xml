@@ -146,6 +146,13 @@
 					<include>analyzer/v1/standard-connection-fields.json</include>
 				</includes>
 			</resource>
+			<resource>
+				<directory>templates</directory>
+				<targetPath>analyzer-profile-templates</targetPath>
+				<includes>
+					<include>*.json</include>
+				</includes>
+			</resource>
 		</resources>
 		<plugins>
 			<plugin>

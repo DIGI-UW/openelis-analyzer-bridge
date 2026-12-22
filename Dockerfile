@@ -26,6 +26,7 @@ RUN mvn -B -f /build/astm-http-lib/pom.xml clean install -DskipTests \
 #
 ADD ./astm-http-lib/src /build/astm-http-lib/src
 ADD ./contracts /build/contracts
+ADD ./templates /build/templates
 ADD ./src /build/src
 RUN mvn -B -f /build/astm-http-lib/pom.xml clean install -DskipTests \
   && mvn -B -f /build/pom.xml clean package -DskipTests

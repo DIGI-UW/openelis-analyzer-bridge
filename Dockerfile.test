@@ -17,6 +17,7 @@ RUN mvn -B -ntp dependency:go-offline
 # Copy source code
 COPY src src/
 COPY contracts contracts/
+COPY templates templates/
 
 # Copy serial test entrypoint
 COPY scripts/docker-serial-test-entrypoint.sh /app/run-serial-tests.sh

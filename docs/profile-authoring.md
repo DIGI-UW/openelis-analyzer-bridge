@@ -16,6 +16,9 @@ Copy `templates/astm.json`, `templates/hl7.json` or `templates/file.json`, repla
 placeholders with the instrument's facts, and delete what the instrument does not send. A profile
 written from a template validates with no other edits (`ProfileTemplatesTest`).
 
+The Bridge serves the same files at `GET /api/profiles/templates/{protocol}`, for `ASTM`, `HL7`
+and `FILE`, so an editor can start a new type from them.
+
 ## Cite your sources
 
 Each test names the vendor document and section that defines it in `source`, or takes the
