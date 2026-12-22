@@ -5,7 +5,7 @@
 #
 # The mock sends from two real addresses (one per test network) and can name each simulated
 # instrument the way a GeneXpert names itself, with its System Name in ASTM H.5 (sender_id).
-# Connections are pinned to GeneXpert profile revision 5, which offers host and senderId.
+# The GeneXpert profile offers host and senderId on each connection.
 
 set -euo pipefail
 
@@ -36,7 +36,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Creates a revision-5 GeneXpert connection and sets CONNECTION_ID. Not a command substitution:
+# Creates a GeneXpert connection and sets CONNECTION_ID. Not a command substitution:
 # the cleanup list has to survive in this shell.
 connection() {
     local name="$1" values="$2"

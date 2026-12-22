@@ -823,9 +823,11 @@ just the source tree:
 ANALYZER_MOCK_DIR=/path/to/analyzer-mock-server ./scripts/e2e-tests/run-all.sh
 ```
 
-It covers OpenELIS unreachable with the bridge container recreated mid-outage, an answer lost
-after OpenELIS accepted the result, and a result recovered from the dead-message
-queue by an operator retry. It needs the analyzer mock to send traffic, so it
+It replays Cepheid's GeneXpert message over ASTM and Mindray's BC-5380 message over HL7, each
+against the Bridge's own profile for that instrument, and drops a FluoroCycler workbook. It then
+covers several GeneXperts sharing one listener, OpenELIS unreachable with the bridge container
+recreated mid-outage, an answer lost after OpenELIS accepted the result, and a result recovered
+from the dead-message queue by an operator retry. It needs the analyzer mock to send traffic, so it
 runs where both are assembled: OpenELIS CI runs it against its Bridge and mock
 submodules. This repository's CI runs only the Bridge's own tests.
 
@@ -849,14 +851,6 @@ mvn verify
 ```
 
 ### Protocol Integration
-
-These scripts require saved, active test connections; enabling a transport alone
-does not register an analyzer. For the HL7 script, first activate an HL7 server
-connection, then set `BRIDGE_CONNECTION_ID`, and `BRIDGE_MLLP_PORT` if the shared
-MLLP listener is not published on 2575. Set
-`BRIDGE_PASSWORD` (and optionally `BRIDGE_USER`) when API authentication is
-enabled. Its forwarding destination must be the isolated test WireMock service.
-The script verifies both the protocol acknowledgement and saved connection identity.
 
 For self-contained HL7 lifecycle and disk-backed restart checks without preparing
 a deployment, run `mvn test -Dtest=Hl7SavedConnectionTest,HapiConnectionLifecycleTest`.
