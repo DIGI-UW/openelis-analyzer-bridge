@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 
@@ -51,6 +52,7 @@ public final class AnalyzerProfileCatalog {
   private final ControlRecognitionAuthoring controlRecognitionAuthoring;
   private final Map<String, TreeMap<Integer, ProfileRevision>> revisions = new TreeMap<>();
   private final Map<String, ProfileDraft> drafts = new TreeMap<>();
+  private final Map<String, Integer> newestUnloadedRevisions = new TreeMap<>();
   private final List<CatalogIssue> issues = new ArrayList<>();
 
   /** A file or condition the catalog set aside when it loaded, and why. */
@@ -277,34 +279,65 @@ public final class AnalyzerProfileCatalog {
     return history.get(revision);
   }
 
+  /**
+   * The revision a type is served at. A type whose newest stored revision did not load has none:
+   * the revision before it may be the very one that revision deactivated or replaced.
+   */
   public synchronized ProfileRevision requireLatest(String profileId) {
+    Optional<String> held = heldReason(profileId);
+    if (held.isPresent()) {
+      throw new ProfileCatalogException(held.get());
+    }
+    return loadedHistory(profileId).lastEntry().getValue();
+  }
+
+  public synchronized List<ProfileRevision> history(String profileId) {
+    return List.copyOf(loadedHistory(profileId).values());
+  }
+
+  public synchronized List<ProfileRevision> latest() {
+    return served().sorted(BY_DISPLAY_NAME).toList();
+  }
+
+  private TreeMap<Integer, ProfileRevision> loadedHistory(String profileId) {
     TreeMap<Integer, ProfileRevision> history = revisions.get(profileId);
     if (history == null || history.isEmpty()) {
       throw new ProfileNotFoundException("Unknown profile: " + profileId);
     }
-    return history.lastEntry().getValue();
+    return history;
   }
 
-  public synchronized List<ProfileRevision> history(String profileId) {
-    requireLatest(profileId);
+  private Stream<ProfileRevision> served() {
+    return revisions
+      .entrySet()
+      .stream()
+      .filter(entry -> heldReason(entry.getKey()).isEmpty())
+      .map(entry -> entry.getValue().lastEntry().getValue());
+  }
+
+  private Optional<String> heldReason(String profileId) {
+    Integer unloaded = newestUnloadedRevisions.get(profileId);
+    if (unloaded == null) {
+      return Optional.empty();
+    }
     TreeMap<Integer, ProfileRevision> history = revisions.get(profileId);
-    return List.copyOf(history.values());
-  }
-
-  public synchronized List<ProfileRevision> latest() {
-    return revisions.values().stream().map(history -> history.lastEntry().getValue()).sorted(BY_DISPLAY_NAME).toList();
+    String reason = "%s revision %d could not be loaded, so the analyzer type is unavailable until it is corrected".formatted(
+        profileId,
+        unloaded
+      );
+    if (history == null || history.isEmpty()) {
+      return Optional.of(reason);
+    }
+    return unloaded > history.lastKey()
+      ? Optional.of(reason + "; revision " + history.lastKey() + " is not served in its place")
+      : Optional.empty();
   }
 
   public synchronized String catalogFingerprint() {
     ObjectNode state = objectMapper.createObjectNode();
     state.put("schemaVersion", PROFILE_SCHEMA_VERSION);
     ArrayNode profiles = state.putArray("profiles");
-    revisions
-      .entrySet()
-      .stream()
-      .sorted(Map.Entry.comparingByKey())
-      .map(entry -> entry.getValue().lastEntry().getValue().profile())
-      .forEach(profiles::add);
+    served().map(ProfileRevision::profile).forEach(profiles::add);
     return fingerprints.canonicalFingerprint(state);
   }
 
@@ -464,7 +497,22 @@ public final class AnalyzerProfileCatalog {
   }
 
   private void loadPersistedRevisions() {
-    loadEach(store::revisionPaths, path -> loadPersistedRevision(store.readDocument(path)));
+    loadEach(store::revisionPaths, path -> {
+      try {
+        loadPersistedRevision(store.readDocument(path));
+      } catch (RuntimeException exception) {
+        String revision = path.getFileName().toString().replace(".json", "");
+        newestUnloadedRevisions.merge(path.getParent().getFileName().toString(), Integer.valueOf(revision), Math::max);
+        throw exception;
+      }
+    });
+    newestUnloadedRevisions
+      .keySet()
+      .forEach(profileId ->
+        heldReason(profileId).ifPresent(reason -> {
+          issues.add(new CatalogIssue("profile " + profileId, reason));
+          log.warn("Profile catalog holds {}", reason);
+        }));
   }
 
   private void loadEach(Supplier<List<Path>> paths, java.util.function.Consumer<Path> load) {
@@ -586,8 +634,10 @@ public final class AnalyzerProfileCatalog {
 
   private void requireAvailableDisplayName(String displayName, String sameProfileId, String excludedDraftId) {
     String key = identityKey(displayName);
-    boolean publishedDuplicate = latest()
+    boolean publishedDuplicate = revisions
+      .values()
       .stream()
+      .map(history -> history.lastEntry().getValue())
       .filter(revision -> !revision.profile().path("profileMeta").path("id").asText().equals(sameProfileId))
       .map(revision -> identityKey(revision.profile().path("profileMeta").path("displayName").asText()))
       .anyMatch(key::equals);
