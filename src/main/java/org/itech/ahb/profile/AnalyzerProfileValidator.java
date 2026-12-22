@@ -21,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -87,7 +88,15 @@ final class AnalyzerProfileValidator {
       shorthand.expand(copy);
       profile = copy;
     }
-    List<String> failures = new ArrayList<>(schema.validate(profile).stream().map(wording).distinct().toList());
+    JsonNode checked = profile;
+    List<String> failures = new ArrayList<>(
+      schema
+        .validate(profile)
+        .stream()
+        .map(message -> recognitionTargetIssue(checked, message).orElseGet(() -> wording.apply(message)))
+        .distinct()
+        .toList()
+    );
     boolean conforms = failures.isEmpty();
     failures.addAll(shorthand.issues(written));
     if (conforms) {
@@ -508,6 +517,28 @@ final class AnalyzerProfileValidator {
           );
         }
       });
+  }
+
+  /** A rule naming a field its protocol's parser does not compare is told what a rule can read. */
+  private static Optional<String> recognitionTargetIssue(JsonNode profile, ValidationMessage message) {
+    JsonNodePath location = message.getInstanceLocation();
+    boolean target =
+      location.getNameCount() == 4 &&
+      "controlResultRecognition".equals(location.getName(0)) &&
+      "targetField".equals(location.getName(3)) &&
+      Set.of("enum", "pattern").contains(message.getType());
+    if (!target) {
+      return Optional.empty();
+    }
+    String rule = location.getName(2);
+    return Optional.of(
+      "$.controlResultRecognition.rules." +
+      rule +
+      ".targetField " +
+      profile.path("controlResultRecognition").path("rules").path(rule).path("targetField").asText() +
+      " cannot be compared: " +
+      ControlRecognitionTargets.reads(profile.path("protocol").path("name").asText(null))
+    );
   }
 
   private void validateRecognitionPatterns(JsonNode profile, List<String> failures) {
