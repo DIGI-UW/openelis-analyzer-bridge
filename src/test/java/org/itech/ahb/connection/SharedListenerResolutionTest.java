@@ -133,6 +133,33 @@ class SharedListenerResolutionTest {
   }
 
   @Test
+  void anAnalyzerSavedWithItsAddressNeverHidesOneNamedWithoutAnAddress() {
+    registerNamed("gx-open", null, "GX-LAB-A", null);
+    registerNamed("gx-at-address", "10.0.0.21", "GX-LAB-B", null);
+
+    assertResolved(registry.resolve(SHARED_PORT, "10.0.0.21", "GX-LAB-A^GeneXpert^6.2"), "gx-open", "sender");
+    assertResolved(registry.resolve(SHARED_PORT, "10.0.0.21", "GX-LAB-B^GeneXpert^6.2"), "gx-at-address", "sender");
+  }
+
+  @Test
+  void anUnknownSenderAtASavedAddressIsHeldAndNotGivenToAnUnnamedConnection() {
+    registerNamed("gx-at-address", "10.0.0.21", "GX-LAB-B^GeneXpert^6.2", null);
+    registerNamed("gx-open", null, null, null);
+
+    assertThat(registry.resolve(SHARED_PORT, "10.0.0.21", "GX-LAB-B^GeneXpert^6.3"))
+      .as("an upgraded instrument is not another analyzer")
+      .isInstanceOf(Resolution.Unregistered.class);
+  }
+
+  @Test
+  void aNamedConnectionWithoutAnAddressDoesNotTakeAnUnnamedConnectionsAddress() {
+    registerNamed("by-address", "10.0.0.21", null, null);
+    registerNamed("gx-open", null, "GX-LAB-A", null);
+
+    assertResolved(registry.resolve(SHARED_PORT, "10.0.0.21", "GX-LAB-A^GeneXpert^6.2"), "by-address", "address");
+  }
+
+  @Test
   void aConnectionNamingAnotherInstrumentIsNeverACandidate() {
     registerNamed("gx-a", null, "GX-LAB-A", null);
     registerNamed("gx-open", null, null, null);
