@@ -17,7 +17,7 @@ class HL7RecognitionEvidenceTest {
   @Test
   void normalizedObservationsRetainTheirOwnFieldEvidence() {
     var recognition = TestControlRecognitions.rule("FIELD_EQUALS", "OBX.3.2", "CONTROL");
-    var parsed = HL7ResultParser.parse(
+    var parsed = TestReadings.parseHl7(
       List.of(
         "OBR|1||ACC001|PANEL",
         "OBX|1|NM|FIRST^PATIENT||1|unit",
@@ -36,7 +36,9 @@ class HL7RecognitionEvidenceTest {
       "TCP",
       DeviceInfo.fromSenderToken("127.0.0.1", "TEST"),
       recognition,
-      "sha256:" + "0".repeat(64)
+      "sha256:" + "0".repeat(64),
+      null,
+      TestReadings.hl7()
     );
     String json = FhirBundleBuilder.buildNormalizedBundle(
       parsed.accessionNumber(),

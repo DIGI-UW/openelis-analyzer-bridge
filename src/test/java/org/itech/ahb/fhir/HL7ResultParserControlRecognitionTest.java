@@ -27,7 +27,7 @@ class HL7ResultParserControlRecognitionTest {
 
     @Test
     void emptyPatientIdentifierComponentIsMissingEvidence() {
-      ParsedResults parsed = HL7ResultParser.parse(
+      ParsedResults parsed = TestReadings.parseHl7(
         segments("PID|1||^AUTHORITY", "OBX|1|NM|WBC||7.5|10*3/uL"),
         TestControlRecognitions.rule("SPECIMEN_ID_PATTERN", null, "^$")
       );
@@ -41,7 +41,7 @@ class HL7ResultParserControlRecognitionTest {
     @ParameterizedTest
     @CsvSource({ "SPECIMEN_ID_PREFIX,HL7-", "SPECIMEN_ID_PATTERN,^HL7-UNKNOWN$" })
     void displayFallbackIsNotSpecimenRecognitionEvidence(String ruleType, String operand) {
-      ParsedResults parsed = HL7ResultParser.parse(
+      ParsedResults parsed = TestReadings.parseHl7(
         segments("MSH|^~\\&|A|B|C|D|20260326||ORU^R01|1|P|2.3.1", "OBX|1|NM|WBC||7.5|10*3/uL"),
         TestControlRecognitions.rule(ruleType, null, operand)
       );
@@ -58,7 +58,7 @@ class HL7ResultParserControlRecognitionTest {
 
     @Test
     void missingAccessionStillAllowsRecognitionFromAnActualProfileSelectedField() {
-      ParsedResults parsed = HL7ResultParser.parse(
+      ParsedResults parsed = TestReadings.parseHl7(
         segments("OBR|1|||QC-PANEL", "OBX|1|NM|WBC||7.5|10*3/uL"),
         TestControlRecognitions.rule("FIELD_EQUALS", "OBR.4", "QC-PANEL")
       );
@@ -82,7 +82,7 @@ class HL7ResultParserControlRecognitionTest {
       );
       ControlResultRecognition recognition = TestControlRecognitions.rule("FIELD_EQUALS", "OBR.4", "QC-PANEL");
 
-      ParsedResults parsed = HL7ResultParser.parse(message, recognition);
+      ParsedResults parsed = TestReadings.parseHl7(message, recognition);
 
       assertNotNull(parsed);
       assertEquals(2, parsed.results().size());
@@ -100,7 +100,7 @@ class HL7ResultParserControlRecognitionTest {
       );
       ControlResultRecognition recognition = TestControlRecognitions.rule("FIELD_EQUALS", "PID.3", "QC-PATIENT");
 
-      ParsedResults parsed = HL7ResultParser.parse(message, recognition);
+      ParsedResults parsed = TestReadings.parseHl7(message, recognition);
 
       assertNotNull(parsed);
       assertTrue(parsed.results().get(0).isControl());
@@ -116,7 +116,7 @@ class HL7ResultParserControlRecognitionTest {
       );
       ControlResultRecognition recognition = TestControlRecognitions.rule("SPECIMEN_ID_PREFIX", null, "QC-");
 
-      ParsedResults parsed = HL7ResultParser.parse(message, recognition);
+      ParsedResults parsed = TestReadings.parseHl7(message, recognition);
 
       assertNotNull(parsed);
       assertEquals("QC-LOT-001", parsed.accessionNumber());
@@ -133,7 +133,7 @@ class HL7ResultParserControlRecognitionTest {
       );
       ControlResultRecognition recognition = TestControlRecognitions.rule("FIELD_CONTAINS", "OBR.4", "CTRL");
 
-      ParsedResults parsed = HL7ResultParser.parse(message, recognition);
+      ParsedResults parsed = TestReadings.parseHl7(message, recognition);
 
       assertNotNull(parsed);
       assertTrue(parsed.results().get(0).isControl());
@@ -153,7 +153,7 @@ class HL7ResultParserControlRecognitionTest {
         "^QC-LOT-\\d{3}$"
       );
 
-      ParsedResults parsed = HL7ResultParser.parse(message, recognition);
+      ParsedResults parsed = TestReadings.parseHl7(message, recognition);
 
       assertNotNull(parsed);
       assertTrue(parsed.results().get(0).isControl());
@@ -173,7 +173,7 @@ class HL7ResultParserControlRecognitionTest {
         "OBX|1|NM|WBC||7.5|10*3/uL"
       );
 
-      ParsedResults parsed = HL7ResultParser.parse(message, ControlResultRecognition.none());
+      ParsedResults parsed = TestReadings.parseHl7(message, ControlResultRecognition.none());
 
       assertNotNull(parsed);
       assertFalse(parsed.results().get(0).isControl());
@@ -189,7 +189,7 @@ class HL7ResultParserControlRecognitionTest {
       );
       ControlResultRecognition recognition = TestControlRecognitions.rule("FIELD_EQUALS", "OBR.4", "QC-PANEL");
 
-      ParsedResults parsed = HL7ResultParser.parse(message, recognition);
+      ParsedResults parsed = TestReadings.parseHl7(message, recognition);
 
       assertNotNull(parsed);
       assertFalse(parsed.results().get(0).isControl());
@@ -210,7 +210,7 @@ class HL7ResultParserControlRecognitionTest {
       );
       ControlResultRecognition recognition = TestControlRecognitions.rule("FIELD_EQUALS", "OBR.1", "1");
 
-      ParsedResults parsed = HL7ResultParser.parse(message, recognition);
+      ParsedResults parsed = TestReadings.parseHl7(message, recognition);
 
       assertNotNull(parsed);
       assertTrue(parsed.results().get(0).isControl());
@@ -226,7 +226,7 @@ class HL7ResultParserControlRecognitionTest {
       );
       ControlResultRecognition recognition = TestControlRecognitions.rule("FIELD_CONTAINS", "PID.5", "DOE");
 
-      ParsedResults parsed = HL7ResultParser.parse(message, recognition);
+      ParsedResults parsed = TestReadings.parseHl7(message, recognition);
 
       assertNotNull(parsed);
       assertTrue(parsed.results().get(0).isControl());

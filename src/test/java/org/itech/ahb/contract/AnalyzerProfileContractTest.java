@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import org.itech.ahb.profile.PackagedProfiles;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -45,21 +46,6 @@ class AnalyzerProfileContractTest {
       Set<ValidationMessage> messages = PROFILE_SCHEMA.validate(profile);
       assertTrue(messages.isEmpty(), () -> fixtureName + " violates analyzer-profile.schema.json: " + messages);
       assertSemanticProfile(profile);
-    }
-  }
-
-  @Test
-  @DisplayName("complete ASTM and FILE profiles can supply an optional specimen hint")
-  void specimenHintIsOptionalAndNonblank() throws IOException {
-    for (String fixtureName : PROFILE_FIXTURES) {
-      ObjectNode profile = fixture(fixtureName).deepCopy();
-      ObjectNode mapping = (ObjectNode) profile.path("default_test_mappings").get(0);
-      mapping.put("specimen_type_hint", "Plasma");
-      assertTrue(PROFILE_SCHEMA.validate(profile).isEmpty(), fixtureName);
-      mapping.put("specimen_type_hint", "");
-      assertFalse(PROFILE_SCHEMA.validate(profile).isEmpty(), fixtureName);
-      mapping.remove("specimen_type_hint");
-      assertTrue(PROFILE_SCHEMA.validate(profile).isEmpty(), fixtureName);
     }
   }
 
@@ -179,6 +165,41 @@ class AnalyzerProfileContractTest {
   }
 
   @Test
+  @DisplayName("A profile is written to the one current contract")
+  void anEarlierContractVersionIsRefused() throws IOException {
+    for (String fixtureName : List.of("analyzer-profile-astm.json", "analyzer-profile-file.json")) {
+      ObjectNode profile = fixture(fixtureName).deepCopy();
+      assertEquals("2.0", profile.path("schemaVersion").asText(), fixtureName);
+      assertTrue(PROFILE_SCHEMA.validate(profile).isEmpty(), fixtureName);
+
+      profile.put("schemaVersion", "1.0");
+      assertFalse(PROFILE_SCHEMA.validate(profile).isEmpty(), fixtureName);
+    }
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @DisplayName("A test cannot carry what an earlier contract allowed")
+  @CsvSource({ "normalized_coding", "specimen_type_hint", "result_value_hints" })
+  void anEarlierTestFieldIsRefused(String field) throws IOException {
+    ObjectNode profile = fixture("analyzer-profile-astm.json").deepCopy();
+    ObjectNode test = (ObjectNode) profile.withArray("default_test_mappings").get(0);
+
+    for (JsonNode value : List.of(TextNode.valueOf("value"), JSON.createObjectNode().put("key", "value"))) {
+      test.set(field, value);
+      assertFalse(PROFILE_SCHEMA.validate(profile).isEmpty(), field + " as " + value.getNodeType());
+    }
+  }
+
+  @Test
+  @DisplayName("A profile has no authoring block")
+  void authoringIsRefused() throws IOException {
+    ObjectNode profile = fixture("analyzer-profile-astm.json").deepCopy();
+    profile.putObject("authoring").put("notes", "notes");
+
+    assertFalse(PROFILE_SCHEMA.validate(profile).isEmpty());
+  }
+
+  @Test
   @DisplayName("FILE profiles retain established metadata identity and column-only defaults")
   void fileProfileMayBeColumnOnly() throws IOException {
     ObjectNode profile = fixture("analyzer-profile-file.json").deepCopy();
@@ -253,6 +274,7 @@ class AnalyzerProfileContractTest {
     ObjectNode profile = fixture("analyzer-profile-astm.json").deepCopy();
     profile.putObject("protocol").put("name", "HL7").put("version", "2.5.1");
     ObjectNode overrides = ((ObjectNode) profile.path("configDefaults")).putObject("extractionOverrides");
+    overrides.putObject("resultParts").put("testCode", "OBX.3.1").put("value", "OBX.5");
     ObjectNode astmSelection = overrides.putObject("resultRecordSelection");
     astmSelection.put("mode", "FIELD_NON_BLANK").put("targetField", "R.4.1");
     assertFalse(PROFILE_SCHEMA.validate(profile).isEmpty(), "accepted an ASTM record selection on an HL7 profile");
@@ -281,6 +303,36 @@ class AnalyzerProfileContractTest {
     assertFalse(PROFILE_SCHEMA.validate(profile).isEmpty(), "accepted FIELD_EQUALS without a source field");
     rule.put("ruleType", "SPECIMEN_ID_PREFIX");
     assertTrue(PROFILE_SCHEMA.validate(profile).isEmpty(), PROFILE_SCHEMA.validate(profile)::toString);
+  }
+
+  @ParameterizedTest(name = "{0} without {1}")
+  @DisplayName("An ASTM or HL7 profile says where each part of a result sits")
+  @CsvSource(
+    {
+      "cepheid-genexpert-astm, resultParts",
+      "cepheid-genexpert-astm, resultParts.testCode",
+      "mindray-bc5380, resultParts",
+      "mindray-bc5380, resultParts.testCode",
+      "mindray-bc5380, resultParts.value"
+    }
+  )
+  void aSocketProfileWithoutResultPartsIsRefused(String profileId, String missing) {
+    ObjectNode profile = PackagedProfiles.load(JSON, profileId);
+    assertTrue(PROFILE_SCHEMA.validate(profile).isEmpty(), PROFILE_SCHEMA.validate(profile)::toString);
+
+    ObjectNode overrides = (ObjectNode) profile.path("configDefaults").path("extractionOverrides");
+    if (missing.equals("resultParts")) {
+      overrides.remove("resultParts");
+    } else {
+      ((ObjectNode) overrides.path("resultParts")).remove(missing.substring("resultParts.".length()));
+    }
+
+    String required = missing.substring(missing.lastIndexOf('.') + 1);
+    Set<ValidationMessage> messages = PROFILE_SCHEMA.validate(profile);
+    assertTrue(
+      messages.stream().anyMatch(message -> message.getMessage().contains("'" + required + "'")),
+      () -> profileId + " without " + missing + " was not refused for it: " + messages
+    );
   }
 
   @Test

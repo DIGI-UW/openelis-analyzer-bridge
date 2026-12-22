@@ -3,8 +3,8 @@
 A profile describes an instrument model and nothing about a site: its codes, the values it
 declares, its result types, units and components, how it recognises control results, and its
 connection defaults. It names no OpenELIS test, answer label, specimen or lab unit. The contract is
-`contracts/analyzer/v1/analyzer-profile.schema.json`; a profile that sets `"schemaVersion": "2.0"`
-is held to the rules below, and every profile written here (new, duplicated or updated) is 2.0.
+`contracts/analyzer/v1/analyzer-profile.schema.json`. Every profile sets `"schemaVersion": "2.0"`
+and is held to the rules below; no earlier version is read.
 Core currently ships one baseline per profile. A distribution can select its
 [own complete set](../README.md#a-distros-profile-set). Keep every revision
 needed by its saved connections. See [Ship a profile](#ship-a-profile) for
@@ -46,8 +46,7 @@ the value translations.
 | `assay`              | `{name, version}` as the instrument reports them                                                                                                      |
 | `source`             | `{document, section}`                                                                                                                                 |
 
-`specimen_type_hint` and `result_value_hints` are not part of the contract. A categorical test has
-`values`. A quantitative test may have `values` only when it names a `call_component`.
+A categorical test has `values`. A quantitative test may have `values` only when it names a `call_component`.
 
 A coding's `system` is a standard system's URI (LOINC `http://loinc.org`, SNOMED CT
 `http://snomed.info/sct`, CIEL `https://openconceptlab.org/orgs/CIEL/sources/CIEL`) or the
@@ -163,8 +162,11 @@ it is delivered. A row with no result value, such as an unused well, sends nothi
 
 ## Where each part of a result sits
 
-`configDefaults.extractionOverrides.resultParts` gives the field that holds each part. ASTM names
-fields as `R.3.4` (record, field, component):
+Every ASTM and HL7 profile declares `configDefaults.extractionOverrides.resultParts`, which gives
+the field that holds each part. The Bridge refuses a profile of either protocol without it. An ASTM
+profile must say where `testCode` sits, an HL7 profile where `testCode` and `value` sit; every other
+part is declared when the instrument sends it. ASTM names fields as `R.3.4` (record, field,
+component):
 
 ```json
 "resultParts": {
@@ -177,7 +179,11 @@ fields as `R.3.4` (record, field, component):
 }
 ```
 
-With result parts, `resultRecordSelection` is `ALL`: every R record is a result, and a record
+That is the GeneXpert's layout, with a call and a number in two components of R.4. An instrument
+that sends one value in R.4 names it as both: `"call": "R.4", "number": "R.4"`. A value that is a
+number is then the number, and any other value is the call. `templates/astm.json` starts that way.
+
+Under `resultRecordSelection` `ALL` every R record is a result, and a record
 with neither a call, a number nor an off-scale limit is skipped. A record with only an off-scale
 flag and a range (a below-range log line: no value, `<`, `1.60 to 7.00`) is that limit, `<1.60`. A record that names its assay is the main result, so
 its analyte field is read as a result name and not as a sub-identity.
@@ -218,8 +224,6 @@ field (`H~A`) is a flag. An HL7 `resultRecordSelection` is `ALL`, or `EXCLUDE` w
 `targetField` and the `values` that mark an OBX as something other than a result, such as an
 instrument's settings, histogram images or discriminators. Everything else is a result, so a code
 the profile does not declare still reaches OpenELIS, which holds it for review.
-
-A profile without `resultParts` is read as before.
 
 ## Warnings about the sample
 

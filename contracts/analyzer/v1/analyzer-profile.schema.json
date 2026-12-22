@@ -21,7 +21,7 @@
     "$schema": {
       "const": "https://openelis-global.org/contracts/analyzer/v1/analyzer-profile.schema.json"
     },
-    "schemaVersion": { "enum": ["1.0", "2.0"] },
+    "schemaVersion": { "const": "2.0" },
     "profileMeta": { "$ref": "#/$defs/profileMeta" },
     "manufacturer": { "$ref": "#/$defs/nonBlank" },
     "model": { "$ref": "#/$defs/nonBlank" },
@@ -159,8 +159,7 @@
       }
     },
     "controlResultRecognition": { "$ref": "#/$defs/controlResultRecognition" },
-    "catalog": { "$ref": "#/$defs/catalogMetadata" },
-    "authoring": { "$ref": "#/$defs/authoring" }
+    "catalog": { "$ref": "#/$defs/catalogMetadata" }
   },
   "allOf": [
     {
@@ -439,7 +438,6 @@
           "items": { "$ref": "#/$defs/nonBlank" }
         },
         "test_name_hint": { "$ref": "#/$defs/nonBlank" },
-        "specimen_type_hint": { "$ref": "#/$defs/nonBlank" },
         "loinc": { "type": "string", "pattern": "^[0-9]{1,8}-[0-9]$" },
         "codings": {
           "type": "array",
@@ -457,12 +455,6 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/nonBlank" }
-        },
-        "result_value_hints": {
-          "type": "object",
-          "minProperties": 1,
-          "propertyNames": { "$ref": "#/$defs/nonBlank" },
-          "additionalProperties": { "$ref": "#/$defs/nonBlank" }
         },
         "value_codes": { "$ref": "#/$defs/valueCodes" },
         "default": { "$ref": "#/$defs/mappingDefault" },
@@ -596,6 +588,7 @@
     "astmResultParts": {
       "type": "object",
       "additionalProperties": false,
+      "required": ["testCode"],
       "description": "Where each part of a result sits in an ASTM record, as R.field or R.field.component; note is the C record field that carries a note or an error, patientId and patientName the P record fields the instrument reports the patient in, and specimenDescriptor the O record field that describes the specimen.",
       "properties": {
         "testCode": { "$ref": "#/$defs/astmResultField" },
@@ -709,9 +702,11 @@
       "allOf": [
         { "$ref": "#/$defs/socketDefaults" },
         {
+          "required": ["extractionOverrides"],
           "properties": {
             "extractionOverrides": {
               "type": "object",
+              "required": ["resultParts"],
               "properties": {
                 "specimenPosition": { "enum": ["PRECEDING", "FOLLOWING_OBX"] },
                 "resultRecordSelection": { "$ref": "#/$defs/hl7ResultRecordSelection" },
@@ -738,7 +733,7 @@
     "astmExtractionOverrides": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["resultRecordSelection"],
+      "required": ["resultRecordSelection", "resultParts"],
       "properties": {
         "resultRecordSelection": {
           "$ref": "#/$defs/astmResultRecordSelection"
@@ -1016,18 +1011,6 @@
             "parentProfileId": { "$ref": "#/$defs/nonBlank" },
             "parentRevision": { "type": "integer", "minimum": 1 }
           }
-        }
-      }
-    },
-    "authoring": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "notes": { "$ref": "#/$defs/nonBlank" },
-        "evidence": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": { "type": "string", "format": "uri" }
         }
       }
     }

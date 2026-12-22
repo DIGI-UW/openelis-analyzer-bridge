@@ -20,7 +20,8 @@ class InterpretOnceContractTest {
       new ObjectMapper()
         .readTree(
           """
-          {"protocol":{"name":"ASTM"},"default_test_mappings":[
+          {"protocol":{"name":"ASTM"},"configDefaults":{"extractionOverrides":{"resultParts":{"testCode":"R.3.4"}}},
+           "default_test_mappings":[
             {"test_code":"ASSAY","values":["DETECTED"],"translations":{"DETECTED":["DETECTE"]},"value_codes":{"DETECTED":[{"system":"http://loinc.org","code":"LA11882-0"}]},
              "components":[{"sub_identity":"PART","values":["NEGATIVE"],"translations":{"NEGATIVE":["NEGATIF"]}}]}]}
           """

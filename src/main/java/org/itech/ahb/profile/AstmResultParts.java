@@ -34,14 +34,14 @@ public record AstmResultParts(
   private static final Pattern REFERENCE = Pattern.compile("^([A-Z])\\.([1-9][0-9]*)(?:\\.([1-9][0-9]*))?$");
 
   public AstmResultParts {
-    Objects.requireNonNull(testCode, "A profile that declares result parts says where the test code sits");
+    Objects.requireNonNull(testCode, "An ASTM profile's result parts say where the test code sits");
   }
 
-  /** The profile's parts, or null when it declares none and is read the way it always was. */
+  /** The parts an ASTM profile declares. */
   public static AstmResultParts fromProfile(JsonNode configDefaults) {
     JsonNode parts = configDefaults.path("extractionOverrides").path("resultParts");
     if (!parts.isObject()) {
-      return null;
+      throw new IllegalArgumentException("An ASTM profile declares configDefaults.extractionOverrides.resultParts");
     }
     return new AstmResultParts(
       Field.parse(parts.path("testCode").asText(null)),

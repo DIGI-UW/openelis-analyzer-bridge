@@ -51,22 +51,6 @@ connections contain no OpenELIS catalog IDs, control lots, Westgard state,
 release policy, or site lab units. Concrete connection values, including
 credentials and FILE directories, belong only to the durable Bridge connection.
 
-### Specimen context for clinical defaults
-
-A test mapping may supply `specimen_type_hint`: an assay-supported specimen name
-used by OE2 when resolving the default local test. It is optional and nonblank.
-OE2 matches it against actual active specimen associations alongside LOINC, not
-against a test-name suffix. It does not create a specimen, constrain message
-transport, change an existing clinical binding, or replace user customization.
-Missing or ambiguous local matches remain available for normal mapping review.
-Profiles without the hint retain the existing resolution behavior.
-
-GeneXpert revision 6 adds `Plasma` for the HIV-VL default. The assay's
-[Cepheid instructions, 301-3068 Rev. N](https://infomine.cepheid.com/sites/default/files/2023-08/Xpert%20HIV-1%20Viral%20Load%20ENGLISH%20IFU%20301-3068%2C%20Rev.%20N.pdf)
-describe quantitative HIV-1 RNA testing in EDTA or ACD plasma. Revisions 1–5
-remain unchanged; configured connections do not move to revision 6 implicitly.
-This change does not settle other assays' specimen or result-value semantics.
-
 ### HL7 recognition field paths
 
 HL7 field rules use `SEG.field`, `SEG.field.component`, or
@@ -93,8 +77,10 @@ the OBR before it; `patientId` and `patientName` in the PID (the name field is
 read as family and given); `specimenDescriptor` in the OBR or SPM; and `note` in
 an NTE that follows the observation. OBX-2 decides whether the value is a number
 (`NM`, `SN`) or an answer. Repetitions of the flag field (`H~A`) are separate
-flags. An observation with no value is not a result. A profile without
-`resultParts` is read as before: OBX-3, OBX-5 and OBX-6 only.
+flags. An observation with no value is not a result. `resultParts` is required
+of every ASTM and HL7 profile: an ASTM profile's must locate `testCode`, an HL7
+profile's `testCode` and `value`. A profile of either protocol without it is
+refused.
 
 `resultRecordSelection` says which OBX segments carry results. `ALL`, the
 default, reads every one. `EXCLUDE` names a `targetField` and the `values` that
@@ -244,28 +230,6 @@ refuses by name the fields OpenELIS must never send (`openelisTestId`,
 `operationalQc`, and the reserved keys under `values`), and stores only the
 pin fields it knows. Connection responses are checked against their schema
 before they leave the Bridge.
-
-### Categorical answer hints
-
-A test mapping may supply optional `result_value_hints`, an object whose keys
-are exact declared raw `values` and whose values are equivalent clinical answer
-labels. A consumer first tries the raw label; when no local answer matches, it
-may try the explicit hint. Case and whitespace normalization are permitted;
-multiple matches stay unresolved. A hint neither changes the instrument value
-nor a saved site binding, and does not create a local clinical answer. Bridge
-retains and fingerprints the field with the profile; ingestion retains the raw
-value. Profiles without hints retain their existing behavior.
-
-GeneXpert revision 7 supplies COVID POSITIVE and NEGATIVE hints for RNA detected
-and not detected, with `Respiratory Swab` context to distinguish the existing
-respiratory clinical test from other specimen-specific tests. The [Xpert Xpress SARS-CoV-2 instructions, 302-3562 Rev G,
-section 16](https://www.cepheid.com/Package%20Insert%20Files/Xpress-SARS-CoV-2/Xpert%20Xpress%20SARS-CoV-2%20Assay%20ENGLISH%20Package%20Insert%20302-3562%20Rev.%20G.pdf)
-distinguish detection outcomes from INVALID, ERROR and NO RESULT. This revision
-does not equate ERROR with Invalid or guess a translation for INDETERMINATE.
-The curated host-code vocabulary still needs actual instrument qualification;
-manufacturer display labels are not proof of captured ASTM bytes. Revisions 1–6
-remain unchanged. Full producer/consumer/runtime qualification is required
-before a consuming release updates its pin.
 
 ### FluoroCycler HIV default specimen
 

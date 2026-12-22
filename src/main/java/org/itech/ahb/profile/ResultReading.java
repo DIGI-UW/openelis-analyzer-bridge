@@ -82,10 +82,9 @@ public record ResultReading(
       mapping.path("aliases").forEach(alias -> runFailures.put(alias.asText(), bySubIdentity));
     }
     String protocol = profile.path("protocol").path("name").asText();
-    boolean hl7 = "HL7".equals(protocol);
     return new ResultReading(
-      hl7 ? null : AstmResultParts.fromProfile(configDefaults),
-      hl7 ? Hl7ResultParts.fromProfile(configDefaults) : null,
+      "ASTM".equals(protocol) ? AstmResultParts.fromProfile(configDefaults) : null,
+      "HL7".equals(protocol) ? Hl7ResultParts.fromProfile(configDefaults) : null,
       configured.charAt(0),
       runFailures,
       profileCodeByInstrumentCode,

@@ -11,6 +11,7 @@ import org.itech.ahb.connection.AnalyzerRuntimeRegistry;
 import org.itech.ahb.connection.AnalyzerRuntimeRegistry.AnalyzerEntry;
 import ca.uhn.hl7v2.model.Message;
 import ca.uhn.hl7v2.parser.PipeParser;
+import org.itech.ahb.fhir.TestReadings;
 import org.itech.ahb.lib.astm.concept.DefaultASTMMessage;
 import org.itech.ahb.mllp.HapiReceivingApplication;
 import org.itech.ahb.normalizer.ASTMBridgeAdapter;
@@ -147,6 +148,7 @@ class SharedListenerAttributionTest {
     entry.setInboundAddress(host);
     entry.setInboundSourceId(host);
     entry.setSenderId(senderId);
+    entry.setResultReading(TestReadings.hl7());
     entry.setControlResultRecognition(ControlResultRecognition.none());
     entry.setRecognitionFingerprint("sha256:" + "0".repeat(64));
     entry.setCodeToLoinc(Map.of("WBC", "6690-2"));
@@ -183,6 +185,7 @@ class SharedListenerAttributionTest {
     entry.setControlResultRecognition(ControlResultRecognition.none());
     entry.setRecognitionFingerprint("sha256:" + "0".repeat(64));
     entry.setAstmResultRecordSelection(AstmResultRecordSelection.all());
+    entry.setResultReading(TestReadings.astm());
     entry.setCodeToLoinc(Map.of("WBC", "6690-2"));
     registry.register("connection:" + connectionId, entry);
   }

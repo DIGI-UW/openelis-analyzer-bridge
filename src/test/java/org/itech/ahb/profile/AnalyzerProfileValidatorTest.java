@@ -13,6 +13,7 @@ class AnalyzerProfileValidatorTest {
   private static final String FILE_PROFILE = "hain-fluorocycler-xt";
   private static final String ARCHIVE_PROFILE = "kh-medical-radione-rp033";
   private static final String ASTM_PROFILE = "cepheid-genexpert-astm";
+  private static final String HL7_PROFILE = "mindray-bc5380";
 
   private final ObjectMapper objectMapper = new ObjectMapper();
   private final AnalyzerProfileValidator validator = new AnalyzerProfileValidator(objectMapper);
@@ -213,6 +214,23 @@ class AnalyzerProfileValidatorTest {
     profile.withObject("configDefaults").withObject("extractionOverrides").remove("resultRecordSelection");
 
     assertThat(validator.validationIssues(profile)).anyMatch(issue -> issue.contains("resultRecordSelection"));
+  }
+
+  @Test
+  void anAstmProfileSaysWhereEachPartOfAResultSits() throws Exception {
+    ObjectNode profile = astmProfile();
+    profile.withObject("configDefaults").withObject("extractionOverrides").remove("resultParts");
+
+    assertThat(validator.validationIssues(profile)).anyMatch(issue -> issue.contains("resultParts"));
+  }
+
+  @Test
+  void anHl7ProfileSaysWhereEachPartOfAResultSits() throws Exception {
+    ObjectNode profile = profile(HL7_PROFILE);
+    assertThat(validator.validationIssues(profile)).isEmpty();
+    profile.withObject("configDefaults").withObject("extractionOverrides").remove("resultParts");
+
+    assertThat(validator.validationIssues(profile)).anyMatch(issue -> issue.contains("resultParts"));
   }
 
   @Test

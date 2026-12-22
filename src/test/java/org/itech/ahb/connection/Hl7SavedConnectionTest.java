@@ -29,6 +29,7 @@ import org.hl7.fhir.r4.model.Device;
 import org.hl7.fhir.r4.model.Observation;
 import org.itech.ahb.config.properties.HTTPForwardServerConfigurationProperties;
 import org.itech.ahb.controller.OutboundOrderController;
+import org.itech.ahb.fhir.TestReadings;
 import org.itech.ahb.mllp.MLLPConfig;
 import org.itech.ahb.mllp.OutboundMllpClient;
 import org.itech.ahb.normalizer.AnalyzerIdentifier;
@@ -96,7 +97,7 @@ class Hl7SavedConnectionTest {
     );
     profile.withObject("profileMeta").put("id", "saved-hl7-fixture").put("displayName", "Saved HL7 fixture");
     profile.putObject("protocol").put("name", "HL7").put("version", "2.5.1");
-    profile.withObject("configDefaults").remove("extractionOverrides");
+    TestReadings.declareHl7Parts(profile);
     ObjectNode recognition = profile.putObject("controlResultRecognition");
     recognition.put("mode", "RULES");
     recognition
@@ -455,7 +456,7 @@ class Hl7SavedConnectionTest {
     profile
       .withObject("configDefaults")
       .put("dataFlow", "RESULTS_ONLY")
-      .putObject("extractionOverrides")
+      .withObject("extractionOverrides")
       .put("specimenPosition", "FOLLOWING_OBX");
     profile
       .withObject("controlResultRecognition")
@@ -582,7 +583,7 @@ class Hl7SavedConnectionTest {
     var profiles = new AnalyzerProfileCatalog(directory.resolve("profiles"), List.of(), mapper, Clock.systemUTC());
     var draft = profiles.updateSharedDraft(profile.path("profileMeta").path("id").asText(), 1, "author");
     var candidate = draft.profile();
-    candidate.withObject("configDefaults").putObject("extractionOverrides").put("specimenPosition", "GUESS");
+    candidate.withObject("configDefaults").withObject("extractionOverrides").put("specimenPosition", "GUESS");
     assertThat(profiles.updateDraft(draft.draftId(), candidate, "author").validationIssues()).anySatisfy(
       issue -> assertThat(issue).contains("specimenPosition")
     );

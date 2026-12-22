@@ -26,12 +26,13 @@ class ParserInputBoundsTest {
     return ASTMResultParser.parseRaw(
       "H|\\^&|||Analyzer\rP|1\rO|1|" + orderSpecimen + "\rR|1|^^^WBC|" + resultValue + "|10*3/uL\rL|1\r",
       ControlResultRecognition.none(),
-      ALL_RESULTS
+      ALL_RESULTS,
+      TestReadings.astm()
     );
   }
 
   private static ParsedResults hl7(String valueType, String value) {
-    return HL7ResultParser.parseRaw(
+    return TestReadings.parseHl7(
       "MSH|^~\\&|APP|LAB|OE|LAB|20260326||ORU^R01|M1|P|2.5.1\rPID|1||PAT\rOBR|1|P1|ACC-1|CBC\r" +
       "OBX|1|" + valueType + "|WBC||" + value + "|10*3/uL\r",
       ControlResultRecognition.none()
@@ -46,13 +47,13 @@ class ParserInputBoundsTest {
   }
 
   @Test
-  @DisplayName("a long run of ASTM component separators is cleaned in linear time")
-  void aLongSeparatorRunIsCleanedInLinearTime() {
+  @DisplayName("a long run of ASTM component separators is read in linear time")
+  void aLongSeparatorRunIsReadInLinearTime() {
     String value = "^".repeat(200_000) + "x";
 
     ParsedResults parsed = assertTimeoutPreemptively(Duration.ofSeconds(3), () -> astm("ACC-1", value));
 
-    assertEquals("^".repeat(199_999) + "x", parsed.results().get(0).value());
+    assertEquals(value, parsed.results().get(0).value());
   }
 
   @Test
@@ -70,7 +71,7 @@ class ParserInputBoundsTest {
   void hl7NumericValuesAreBounded() {
     assertTrue(hl7("NM", "7.5").results().get(0).isNumeric());
     assertFalse(hl7("NM", "1e2147483627").results().get(0).isNumeric());
-    assertFalse(hl7("SN", "<^5").results().get(0).isNumeric());
+    assertFalse(hl7("SN", "^1e2147483627").results().get(0).isNumeric());
   }
 
   @Test
@@ -83,7 +84,7 @@ class ParserInputBoundsTest {
 
     ParsedResults parsed = assertTimeoutPreemptively(
       Duration.ofSeconds(3),
-      () -> HL7ResultParser.parseRaw(message.toString(), ControlResultRecognition.none())
+      () -> TestReadings.parseHl7(message.toString(), ControlResultRecognition.none())
     );
 
     assertEquals("ACC-1", parsed.accessionNumber());

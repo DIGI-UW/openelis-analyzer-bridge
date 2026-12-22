@@ -25,6 +25,7 @@ import org.itech.ahb.connection.AnalyzerConnectionCatalog;
 import org.itech.ahb.connection.AnalyzerConnectionCatalog.FileDirectoryClaim;
 import org.itech.ahb.connection.AnalyzerRuntimeRegistry;
 import org.itech.ahb.connection.AnalyzerRuntimeRegistry.AnalyzerEntry;
+import org.itech.ahb.fhir.TestReadings;
 import org.itech.ahb.file.FileConfig;
 import org.itech.ahb.file.FileMessageHandler;
 import org.itech.ahb.file.FileWatcher;
@@ -75,6 +76,7 @@ class BridgeFileResetTransportTest {
     entry.setProfileRevision(1);
     entry.setProfileFingerprint("sha256:" + "1".repeat(64));
     entry.setExpectedProtocol("FILE");
+    entry.setResultReading(TestReadings.tabular());
     entry.setFileDirectory(watched.toString());
     entry.setFilePattern("*.csv");
     entry.setFileTestCode("T1");

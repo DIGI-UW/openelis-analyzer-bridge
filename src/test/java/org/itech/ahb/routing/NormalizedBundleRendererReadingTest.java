@@ -163,6 +163,39 @@ class NormalizedBundleRendererReadingTest {
     });
   }
 
+  @Test
+  void aReceiptRetainedWithoutTheProfilesResultPartsIsHeldAsUnpinned() {
+    AnalyzerRuntimeRegistry registry = new AnalyzerRuntimeRegistry();
+    AnalyzerEntry entry = new AnalyzerEntry();
+    entry.setId("analyzer-1");
+    entry.setBridgeConnectionId("bridge-connection-7f3c");
+    entry.setProfileId("site.astm");
+    entry.setProfileRevision(1);
+    entry.setExpectedProtocol("ASTM");
+    entry.setInboundTransport("HTTP");
+    entry.setControlResultRecognition(ControlResultRecognition.none());
+    entry.setAstmResultRecordSelection(AstmResultRecordSelection.all());
+    entry.setRecognitionFingerprint("sha256:" + "0".repeat(64));
+    entry.setResultReading(new ResultReading(null, null, '.', Map.of(), Map.of(), null));
+    registry.register("10.0.0.7", entry);
+
+    var outcome = new NormalizedBundleRenderer(registry).render(
+      MessageEnvelope.builder()
+        .protocol(Protocol.ASTM)
+        .transport(Transport.HTTP)
+        .sourceId("10.0.0.7")
+        .resolvedAnalyzerId("analyzer-1")
+        .rawMessage("H|\\^&|||Analyzer\rO|1|ACC-1\rR|1|^^^WBC|7.5|10*3/uL\rL|1\r")
+        .build(),
+      "http://localhost/analyzer"
+    );
+
+    assertThat(outcome).isInstanceOf(NormalizedBundleRenderer.Outcome.Failed.class);
+    assertThat(((NormalizedBundleRenderer.Outcome.Failed) outcome).reason()).isEqualTo(
+      org.itech.ahb.outbox.FailureReason.UNPINNED_PROFILE
+    );
+  }
+
   private Observation render(ObjectNode connectionValues, String codeSent, String data) throws Exception {
     return render(connectionValues, Map.of(), codeSent, data);
   }

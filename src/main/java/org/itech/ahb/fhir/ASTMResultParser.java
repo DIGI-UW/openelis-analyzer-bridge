@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.itech.ahb.fhir.FhirBundleBuilder.AnalyzerResult;
@@ -23,15 +24,9 @@ import org.itech.ahb.profile.SampleFlags;
 /**
  * Extracts lab results from ASTM LIS2-A2 messages.
  *
- * <p>Ported from OE's {@code GenericASTMLineInserter} — same field extraction
- * logic for O-record (accession) and R-record (test/value/units), without the
- * OE-specific test mapping lookup.
- *
- * <p>ASTM record layout:
- * <ul>
- *   <li>O|seq|specimenId^loc|...|actionCode|... — O.2 = accession, O.12 = "Q" for QC</li>
- *   <li>R|seq|^^^testCode|value|units|... — R.2 = test, R.3 = value, R.4 = units</li>
- * </ul>
+ * <p>The accession is the first component of the O record's specimen ID field
+ * ({@code O|seq|specimenId^loc|...}). Every part of a result, the patient, the comments and the
+ * specimen descriptor are read where the pinned profile's result parts say they sit.
  */
 @Slf4j
 public class ASTMResultParser {
@@ -40,10 +35,6 @@ public class ASTMResultParser {
     private static final String COMPONENT_DELIMITER = "^";
     private static final int O_SPECIMEN_ID_FIELD = 2;
     private static final int R_TEST_ID_FIELD = 2;
-    private static final int R_VALUE_FIELD = 3;
-    private static final int R_UNITS_FIELD = 4;
-    private static final int R_STARTED_FIELD = 11;
-    private static final int R_COMPLETED_FIELD = 12;
     /** A record delivered under its whole test field keeps the length OpenELIS stores a code in. */
     private static final int MAX_UNREAD_CODE_LENGTH = 255;
     private static final int CODE_DIGEST_LENGTH = 32;
@@ -53,33 +44,24 @@ public class ASTMResultParser {
     /** FHIR dateTime: seconds are required whenever a time is present. */
     private static final DateTimeFormatter FHIR_DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX");
     /**
-     * Parse ASTM message lines using the pinned profile's explicit control
-     * recognition mode.
+     * Parse ASTM message lines, reading every part of each result record where the pinned
+     * profile says it sits.
      *
      * @param lines ASTM message lines
      * @param recognition profile-owned control-result recognition
+     * @param reading how the pinned profile reads a result
      * @return parsed results with accession, or null if no results found
      */
     public static HL7ResultParser.ParsedResults parse(
             List<String> lines, ControlResultRecognition recognition,
-            AstmResultRecordSelection resultRecordSelection) {
-        return parse(lines, recognition, resultRecordSelection, null);
-    }
-
-    /**
-     * Parse ASTM message lines, reading every part of each result record where the pinned
-     * profile says it sits. A profile that declares no result parts is read as it always was.
-     *
-     * @param reading how the pinned profile reads a result; null for the established reading
-     */
-    public static HL7ResultParser.ParsedResults parse(
-            List<String> lines, ControlResultRecognition recognition,
             AstmResultRecordSelection resultRecordSelection, ResultReading reading) {
+        Objects.requireNonNull(reading, "The profile's result reading is required");
+        AstmResultParts parts = Objects.requireNonNull(
+                reading.astmParts(), "An ASTM profile's result parts are required");
         if (lines == null || lines.isEmpty()) return null;
         if (resultRecordSelection == null) {
             throw new IllegalArgumentException("ASTM result-record selection is required");
         }
-        AstmResultParts parts = reading == null ? null : reading.astmParts();
 
         String accession = null;
         ControlResultRecognitionEvaluator.Assessment recognitionAssessment = null;
@@ -105,18 +87,12 @@ public class ASTMResultParser {
                     }
                     recognitionAssessment = ControlResultRecognitionEvaluator.evaluate(
                             recognition, accession, fieldValues);
-                    if (parts != null) {
-                        String descriptor = AstmResultParts.read(parts.specimenDescriptor(), fields);
-                        specimenDescriptor = descriptor.isEmpty() ? null : descriptor;
-                    }
+                    String descriptor = AstmResultParts.read(parts.specimenDescriptor(), fields);
+                    specimenDescriptor = descriptor.isEmpty() ? null : descriptor;
                 }
-                case "P" -> {
-                    if (parts != null) {
-                        patient = readPatient(line, parts);
-                    }
-                }
+                case "P" -> patient = readPatient(line, parts);
                 case "C" -> {
-                    if (parts != null && commentTarget >= 0) {
+                    if (commentTarget >= 0) {
                         String note = readNote(line, parts);
                         if (note != null) {
                             AnalyzerResult target = results.get(commentTarget);
@@ -126,9 +102,8 @@ public class ASTMResultParser {
                 }
                 case "R" -> {
                     commentTarget = -1;
-                    SampleFlags.Reported flag = reading == null || parts == null
-                            ? null
-                            : flagOf(line.split(Pattern.quote(FIELD_DELIMITER), -1), parts, reading);
+                    SampleFlags.Reported flag =
+                            flagOf(line.split(Pattern.quote(FIELD_DELIMITER), -1), parts, reading);
                     if (flag != null) {
                         SampleFlag raised = new SampleFlag(flag.code(), flag.name(), flag.value());
                         // A cartridge's control is reported under each of its tests; it is one flag on the sample.
@@ -136,9 +111,8 @@ public class ASTMResultParser {
                             sampleFlags.add(raised);
                         }
                     } else {
-                        AnalyzerResult result = parts == null
-                                ? parseResultRecord(line, resultRecordSelection, accession)
-                                : parseResultRecord(line, resultRecordSelection, parts, reading, accession);
+                        AnalyzerResult result =
+                                parseResultRecord(line, resultRecordSelection, parts, reading, accession);
                         if (result != null && accession == null) {
                             log.warn("ASTM result record {} has a value but no order record with a specimen ID before it;"
                                     + " it cannot be delivered", field(line.split(Pattern.quote(FIELD_DELIMITER), -1), 1));
@@ -150,7 +124,7 @@ public class ASTMResultParser {
                                         .withControlLevel(rule.controlLevel());
                             }
                             results.add(result);
-                            commentTarget = parts == null ? -1 : results.size() - 1;
+                            commentTarget = results.size() - 1;
                         }
                     }
                 }
@@ -169,16 +143,9 @@ public class ASTMResultParser {
      */
     public static HL7ResultParser.ParsedResults parseRaw(
             String rawAstm, ControlResultRecognition recognition,
-            AstmResultRecordSelection resultRecordSelection) {
-        return parseRaw(rawAstm, recognition, resultRecordSelection, null);
-    }
-
-    public static HL7ResultParser.ParsedResults parseRaw(
-            String rawAstm, ControlResultRecognition recognition,
             AstmResultRecordSelection resultRecordSelection, ResultReading reading) {
-        if (rawAstm == null || rawAstm.isBlank()) return null;
         List<String> lines = new ArrayList<>();
-        for (String line : rawAstm.split("\r")) {
+        for (String line : rawAstm == null ? new String[0] : rawAstm.split("\r")) {
             if (!line.isBlank()) lines.add(line.trim());
         }
         return parse(lines, recognition, resultRecordSelection, reading);
@@ -237,10 +204,6 @@ public class ASTMResultParser {
     }
 
     /**
-     * Extract segment type identifier.
-     * Ported from GenericASTMLineInserter.getSegmentType().
-     */
-    /**
      * The flag an R record carries: its code, the name beside the code, and its call or number. A
      * part of a test (a cartridge's internal control) is named by its identity within the test, as
      * the profile's parts name it; any other record by its test code.
@@ -268,7 +231,7 @@ public class ASTMResultParser {
      * MTB/RIF codes its results (MTB, RIF) under its panel code. Each main result then has an identity
      * of its own, apart from the panel's detail lines, which use the same names under the panel's code
      * (HIV-1 Qual's HIV-1 line). A record with an empty test code part that names no assay or no result
-     * is coded by its panel code, as {@link #extractTestCode} reads a record without parts. A profile
+     * is coded by its panel code. A profile
      * that does not say where the assay and the result name sit cannot tell such records apart, so
      * there they have no code. A record coded in its usual part keeps the identity it always had.
      */
@@ -292,6 +255,7 @@ public class ASTMResultParser {
         }
     }
 
+    /** The record type a line starts with. */
     private static String getSegmentType(String line) {
         int pos = line.indexOf(FIELD_DELIMITER);
         if (pos > 0) return line.substring(0, pos);
@@ -317,43 +281,6 @@ public class ASTMResultParser {
     }
 
     /**
-     * Parse one R-record to extract a test result.
-     * R|seq|^^^testCode|value|units|...
-     *       [2]         [3]   [4]
-     */
-    static AnalyzerResult parseResultRecord(
-            String resultRecord, AstmResultRecordSelection resultRecordSelection, String accession) {
-        String[] fields = resultRecord.split(Pattern.quote(FIELD_DELIMITER));
-
-        if (!resultRecordSelection.includes(resultRecord)) {
-            return null;
-        }
-
-        String testCode = extractTestCode(fields);
-        String value = cleanResultValue(
-                fields.length > R_VALUE_FIELD ? fields[R_VALUE_FIELD] : "");
-        if (value == null || value.isEmpty()) return null;
-        if (testCode == null || testCode.isEmpty()) {
-            log.warn("ASTM result record {} of specimen {} has a value but no test code; it cannot be delivered",
-                    field(fields, 1), accession);
-            return null;
-        }
-
-        String units = fields.length > R_UNITS_FIELD ? fields[R_UNITS_FIELD].trim() : "";
-        String timestamp = testTime(fields);
-
-        boolean isNumeric = isNumericValue(value);
-        AnalyzerResult result = isNumeric
-                ? AnalyzerResult.numeric(testCode, testCode, value, units)
-                : AnalyzerResult.text(testCode, testCode, value);
-
-        if (timestamp != null && !timestamp.isEmpty()) {
-            result = result.withTimestamp(timestamp);
-        }
-        return result;
-    }
-
-    /**
      * Parse one R record into every part the profile locates on it. A record with neither a
      * call, a number nor an off-scale limit says nothing, so it is not a result; one that has only
      * the limit (a below-range log line: no value, flag "<", range "1.60 to 7.00") is that limit,
@@ -369,8 +296,11 @@ public class ASTMResultParser {
             return null;
         }
         String[] fields = resultRecord.split(Pattern.quote(FIELD_DELIMITER), -1);
-        String call = AstmResultParts.read(parts.call(), fields);
         String number = AstmResultParts.read(parts.number(), fields);
+        // A field the profile names as both the call and the number holds one value: a number, or a word.
+        boolean numberIsTheWholeValue = parts.call() != null && parts.call().equals(parts.number())
+                && NumericValue.boundedDecimal(number, reading) != null;
+        String call = numberIsTheWholeValue ? "" : AstmResultParts.read(parts.call(), fields);
         String range = AstmResultParts.read(parts.range(), fields);
         String flag = AstmResultParts.read(parts.flag(), fields);
         boolean offScale = flag.equals("<") || flag.equals(">");
@@ -472,48 +402,6 @@ public class ASTMResultParser {
     }
 
     /**
-     * Extract test code from R-record Universal Test ID field.
-     * Ported from GenericASTMLineInserter.extractTestCode().
-     *
-     * Formats: ^^^TEST_CODE (component 4) or ^TEST_CODE (component 2) or plain TEST_CODE
-     */
-    private static String extractTestCode(String[] resultFields) {
-        if (resultFields.length <= R_TEST_ID_FIELD) return null;
-        String testIdField = resultFields[R_TEST_ID_FIELD];
-        String[] components = testIdField.split(Pattern.quote(COMPONENT_DELIMITER), -1);
-
-        // Standard: ^^^TEST_CODE (4th component)
-        if (components.length >= 4 && !components[3].trim().isEmpty()) {
-            return components[3].trim();
-        }
-        // Short: ^TEST_CODE (2nd component)
-        if (components.length >= 2 && !components[1].trim().isEmpty()) {
-            return components[1].trim();
-        }
-        // Fallback: whole field
-        if (components.length == 1 && !testIdField.trim().isEmpty()) {
-            return testIdField.trim();
-        }
-        return null;
-    }
-
-    /**
-     * The time the test was performed, as an ISO-8601 date or date-time: the first readable of R.13
-     * "date/time test completed" and R.12 "date/time test started". ASTM times carry no offset, so
-     * they are read in the JVM's zone, which follows the container's {@code TZ}.
-     */
-    private static String testTime(String[] resultFields) {
-        for (int index : new int[] {R_COMPLETED_FIELD, R_STARTED_FIELD}) {
-            String raw = field(resultFields, index);
-            String time = raw.isEmpty() ? null : astmTime(raw);
-            if (time != null) {
-                return time;
-            }
-        }
-        return null;
-    }
-
-    /**
      * LIS2-A2 dates are YYYYMMDDHHMMSS, truncated to the precision the instrument knows. An HL7 v2
      * TS without fractional seconds or an offset has the same shape.
      */
@@ -538,28 +426,5 @@ public class ASTMResultParser {
 
     private static String field(String[] fields, int index) {
         return fields.length > index ? fields[index].trim() : "";
-    }
-
-    /**
-     * Clean ASTM result value by stripping component delimiters.
-     * Ported from GenericASTMLineInserter.cleanResultValue().
-     *
-     * Handles: "NEGATIVE^" → "NEGATIVE", "^3.10" → "3.10"
-     */
-    private static String cleanResultValue(String value) {
-        if (value == null || value.isEmpty()) return value;
-        int end = value.length();
-        while (end > 0 && value.charAt(end - 1) == '^') {
-            end--;
-        }
-        String cleaned = value.substring(0, end);
-        if (cleaned.startsWith(COMPONENT_DELIMITER)) {
-            cleaned = cleaned.substring(1);
-        }
-        return cleaned.trim();
-    }
-
-    private static boolean isNumericValue(String value) {
-        return NumericValue.isBoundedDecimal(value);
     }
 }

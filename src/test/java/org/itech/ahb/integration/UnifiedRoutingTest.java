@@ -1,5 +1,6 @@
 package org.itech.ahb.integration;
 
+import org.itech.ahb.fhir.TestReadings;
 import org.itech.ahb.outbox.OutboxTestSupport;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -376,6 +377,11 @@ class UnifiedRoutingTest {
         if (!"HL7".equals(expectedProtocol)) {
             entry.setAstmResultRecordSelection(org.itech.ahb.profile.AstmResultRecordSelection.all());
         }
+        entry.setResultReading(switch (expectedProtocol) {
+            case "ASTM" -> TestReadings.astm();
+            case "HL7" -> TestReadings.hl7();
+            default -> TestReadings.tabular();
+        });
         entry.setCodeToLoinc(Map.of("WBC", "6690-2", "RBC", "789-8"));
         return entry;
     }
