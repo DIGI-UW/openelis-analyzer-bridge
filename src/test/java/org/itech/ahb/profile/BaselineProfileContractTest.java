@@ -23,24 +23,6 @@ class BaselineProfileContractTest {
   }
 
   @Test
-  void aPreBaselineProfileKeepsItsHintsBecauseRevisionsAreImmutable() throws Exception {
-    ObjectNode legacy = baseline();
-    legacy.put("schemaVersion", "1.0");
-    legacy.set(
-      "default_test_mappings",
-      array(
-        """
-        [{"test_code":"MTB","loinc":"85362-2","result_type":"qualitative",
-          "specimen_type_hint":"Sputum","values":["DETECTED"],
-          "result_value_hints":{"DETECTED":"Detected"}}]
-        """
-      )
-    );
-
-    assertThat(validator.validationIssues(legacy)).isEmpty();
-  }
-
-  @Test
   void rejectsTheHintsRule1Removes() throws Exception {
     ObjectNode profile = baseline();
     test(profile, 0).put("specimen_type_hint", "Sputum");

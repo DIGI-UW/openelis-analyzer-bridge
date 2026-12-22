@@ -32,7 +32,6 @@ final class AnalyzerProfileValidator {
   private static final String SCHEMA_RESOURCE = "contracts/analyzer/v1/analyzer-profile.schema.json";
 
   /** The contract generation that bans site hints and requires the full result description. */
-  private static final String BASELINE_SCHEMA_VERSION = "2.0";
 
   private static final Pattern LOINC_CODE = Pattern.compile("^[0-9]{1,8}-[0-9]$");
 
@@ -333,16 +332,6 @@ final class AnalyzerProfileValidator {
     Set<String> identities = new HashSet<>();
     for (JsonNode mapping : profile.path("default_test_mappings")) {
       validateMappingIdentity(mapping.path("test_code").asText(), identities, failures);
-      Set<String> values = new HashSet<>();
-      mapping.path("values").forEach(value -> values.add(value.asText()));
-      mapping
-        .path("result_value_hints")
-        .fieldNames()
-        .forEachRemaining(raw -> {
-          if (!values.contains(raw)) {
-            failures.add("$.default_test_mappings.result_value_hints must name a declared raw value: " + raw);
-          }
-        });
       for (JsonNode alias : mapping.path("aliases")) {
         validateMappingIdentity(alias.asText(), identities, failures);
       }
@@ -350,25 +339,17 @@ final class AnalyzerProfileValidator {
   }
 
   private void validateResultDescriptions(JsonNode profile, List<String> failures) {
-    boolean baseline = BASELINE_SCHEMA_VERSION.equals(profile.path("schemaVersion").asText());
     for (JsonNode mapping : profile.path("default_test_mappings")) {
       String path = "$.default_test_mappings." + mapping.path("test_code").asText();
-      if (baseline) {
-        for (String hint : List.of("specimen_type_hint", "result_value_hints")) {
-          if (mapping.has(hint)) {
-            failures.add(path + " must not carry " + hint + ": a profile describes the instrument, not a site");
-          }
-        }
-        if (!mapping.has("result_type")) {
-          failures.add(path + ".result_type is required");
-        }
-        if (
-          "quantitative".equals(mapping.path("result_type").asText()) &&
-          mapping.has("values") &&
-          !mapping.has("call_component")
-        ) {
-          failures.add(path + " declares values on a quantitative test, so it needs a call_component");
-        }
+      if (!mapping.has("result_type")) {
+        failures.add(path + ".result_type is required");
+      }
+      if (
+        "quantitative".equals(mapping.path("result_type").asText()) &&
+        mapping.has("values") &&
+        !mapping.has("call_component")
+      ) {
+        failures.add(path + " declares values on a quantitative test, so it needs a call_component");
       }
       validateTestCodings(path, mapping, failures);
       validateValueSet(path, mapping, failures);
