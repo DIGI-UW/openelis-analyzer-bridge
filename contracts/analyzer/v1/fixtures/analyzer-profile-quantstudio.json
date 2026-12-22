@@ -8,7 +8,6 @@
     "manufacturer": "Thermo Fisher",
     "confidence": "VALIDATED"
   },
-  "analyzer_name": "Thermo Fisher QuantStudio QS5/QS7",
   "manufacturer": "Thermo Fisher",
   "model": "QS5/QS7",
   "category": "MOLECULAR",
@@ -17,9 +16,7 @@
     "format": "XLSX"
   },
   "capabilities": {
-    "inboundResults": true,
-    "outboundOrders": false,
-    "connectionTest": true
+    "outboundOrders": false
   },
   "supported_extensions": [".xls", ".xlsx"],
   "column_mapping": {
@@ -56,8 +53,7 @@
   ],
   "configDefaults": {
     "fileFormat": "XLSX",
-    "filePattern": "*.{xls,XLS,xlsx,XLSX}",
-    "hasHeader": true
+    "filePattern": "*.{xls,XLS,xlsx,XLSX}"
   },
   "connectionFields": [
     {

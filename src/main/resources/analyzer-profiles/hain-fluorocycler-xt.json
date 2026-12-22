@@ -7,15 +7,12 @@
     "displayName": "Bruker FluoroCycler XT",
     "confidence": "MEDIUM_HIGH"
   },
-  "analyzer_name": "Bruker FluoroCycler XT",
   "manufacturer": "Bruker",
   "model": "FluoroCycler XT",
   "category": "MOLECULAR",
   "protocol": { "name": "FILE", "format": "XLSX" },
   "capabilities": {
-    "inboundResults": true,
-    "outboundOrders": false,
-    "connectionTest": true
+    "outboundOrders": false
   },
   "supported_extensions": [".ods", ".xlsx", ".xls"],
   "column_mapping": {
@@ -84,9 +81,7 @@
   "configDefaults": {
     "dataFlow": "RESULTS_ONLY",
     "fileFormat": "XLSX",
-    "filePattern": "*.{ods,ODS,xlsx,XLSX,xls,XLS}",
-    "hasHeader": true,
-    "sheetIndex": 0
+    "filePattern": "*.{ods,ODS,xlsx,XLSX,xls,XLS}"
   },
   "connectionFields": [
     { "key": "dataFlow" },

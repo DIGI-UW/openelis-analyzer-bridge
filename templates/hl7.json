@@ -6,7 +6,6 @@
     "displayName": "Template HL7 instrument",
     "confidence": "LOW"
   },
-  "analyzer_name": "Template HL7 instrument",
   "manufacturer": "Manufacturer",
   "category": "IMMUNOLOGY",
   "protocol": { "name": "HL7", "version": "2.5.1" },
@@ -28,7 +27,6 @@
     },
     "TCP/IP": { "default_port": 5000, "framing": "MLLP" }
   },
-  "msh3_pattern": "SENDING-APPLICATION",
   "source": {
     "document": "Vendor document title and revision",
     "section": "Section that defines this test"
@@ -65,7 +63,6 @@
     "dataFlow": "RESULTS_ONLY",
     "transport": "TCP/IP",
     "connectionRole": "SERVER",
-    "aggregationMode": "PER_MESSAGE",
     "extractionOverrides": {
       "resultRecordSelection": { "mode": "ALL" },
       "resultParts": {
@@ -92,9 +89,7 @@
     "supports_lis_initiated": false
   },
   "capabilities": {
-    "inboundResults": true,
-    "outboundOrders": false,
-    "connectionTest": true
+    "outboundOrders": false
   },
   "controlResultRecognition": {
     "mode": "RULES",

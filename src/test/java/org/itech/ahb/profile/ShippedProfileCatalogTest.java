@@ -25,17 +25,17 @@ class ShippedProfileCatalogTest {
 
   private static final Map<String, String> BASELINE_FINGERPRINTS = Map.of(
     "cepheid-genexpert-astm",
-    "sha256:530896ae704616db7c83f62cc96e0567be21b7ebebdcc95af16f7916dad270ed",
+    "sha256:50bb9d31d3552ebc99157fbd1800b5a56abb8858873b50a54c3f1b6d95296812",
     "hain-fluorocycler-xt",
-    "sha256:8f28785af6c5af38859c2b393093eb74d6cc6e4e786b22c587cebfa9e2a2a1ba",
+    "sha256:27d00d032fb941f29eca70bb80164941e65bb0ca307736fd2a376675b4e97383",
     "hain-fluorocycler-xt-madagascar",
-    "sha256:8c0d62edb064ef081883104d17b666be734c8c2723c8da80a3d5ec953825b775",
+    "sha256:cb2efe3cb5e9971cb1ffe7e490e6c8bf6ea7ab8998e981227e817fce4a7b6794",
     "kh-medical-radione-rp033",
-    "sha256:591349cdb654fb381364930da49d4715ca340c75ac579bb7de538bb042a9463a",
+    "sha256:f9171dfb65f1d7ef9cf717af6fbe10001af022dd1625d9d9d9b46431a43c3501",
     "mindray-bc5380",
-    "sha256:540edc728f0320c4439f8e06265aca4a5f83116d778104689a7ec0eb297dd2dc",
+    "sha256:e5193f0892538450401c5b78f5d5de15612cf6501a9bc8407aaf70ce7bce89ef",
     "thermo-quantstudio",
-    "sha256:b8c148e55f0907494058e7eb56603e157d818d103645668f91b585e5e0bf49e0"
+    "sha256:020855ff57e9ea4372c5f0559f521693f03d1ec5f3091e2ce90fd033339fb881"
   );
 
   /** The systems a core-shipped profile cites; a distro's own profile may also cite its catalog's system. */
