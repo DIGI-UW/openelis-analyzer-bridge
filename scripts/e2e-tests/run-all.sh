@@ -128,20 +128,20 @@ FLUOROCYCLER_CONNECTION_ID="$(create_connection \
 export FLUOROCYCLER_CONNECTION_ID
 activate_connection "${FLUOROCYCLER_CONNECTION_ID}"
 
-HL7_PROFILE_ID="$(publish_hl7_fixture_profile)"
-HL7_CONNECTION_ID="$(create_connection \
-    "${HL7_PROFILE_ID}" \
-    "oe-e2e-hl7" \
-    "HL7 acceptance connection" \
+MINDRAY_CONNECTION_ID="$(create_connection \
+    "mindray-bc5380" \
+    "oe-e2e-mindray" \
+    "Mindray acceptance connection" \
     '{"transport":"TCP/IP","connectionRole":"SERVER"}')"
-activate_connection "${HL7_CONNECTION_ID}"
+export MINDRAY_CONNECTION_ID
+activate_connection "${MINDRAY_CONNECTION_ID}"
 
 echo "--- Running ASTM TCP test ---"
 bash "${SCRIPT_DIR}/test-astm-tcp.sh"
 echo ""
 
 echo "--- Running HL7 MLLP test ---"
-BRIDGE_CONNECTION_ID="${HL7_CONNECTION_ID}" bash "${SCRIPT_DIR}/test-mllp.sh"
+bash "${SCRIPT_DIR}/test-mllp.sh"
 echo ""
 
 echo "--- Running delivery outbox DNS-outage test ---"
@@ -153,7 +153,7 @@ bash "${SCRIPT_DIR}/test-outbox-lost-response.sh"
 echo ""
 
 echo "--- Running FILE test ---"
-bash "${SCRIPT_DIR}/test-file-csv.sh"
+bash "${SCRIPT_DIR}/test-file-workbook.sh"
 echo ""
 
 echo "--- Running shared-listener attribution test ---"

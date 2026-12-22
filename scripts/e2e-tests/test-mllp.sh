@@ -1,48 +1,39 @@
 #!/bin/bash
-set -euo pipefail
 
-echo "=== E2E Test: Saved HL7 Connection ==="
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/test-support.sh"
+
+connection_id="${MINDRAY_CONNECTION_ID:?MINDRAY_CONNECTION_ID is required}"
+
 # The deployment owns the shared MLLP port. The saved analyzer has no incoming-port setting.
-# This test reaches the listener through the isolated stack's published host port.
-BRIDGE_MLLP_PORT="${BRIDGE_MLLP_PORT:-${E2E_MLLP_PORT:-2575}}"
-: "${BRIDGE_CONNECTION_ID:?Activate a saved HL7 server connection and set BRIDGE_CONNECTION_ID first}"
-CONNECTION=$(bridge_api "${BRIDGE_API_URL}/connections/${BRIDGE_CONNECTION_ID}")
-echo "${CONNECTION}" | jq -e '
-  .actualRuntimeState == "ACTIVE" and
-  .activeRuntimeRef.configRevision == .configRevision and
-  all(.fields[]; .key != "port" or
-    (.required == false and .visibleWhen.fieldKey == "connectionRole" and
-     .visibleWhen.value == "CLIENT" and .currentValue == null))
-' > /dev/null
-PROFILE_ID=$(echo "${CONNECTION}" | jq -er '.profileRef.profileId')
+bridge_api "${BRIDGE_API_URL}/connections/${connection_id}" | jq --exit-status '
+    .actualRuntimeState == "ACTIVE"
+    and .activeRuntimeRef.configRevision == .configRevision
+    and all(.fields[]; .key != "port")' >/dev/null
 
-# Use a unique message so the test need not delete another test's request log.
-MESSAGE_ID="saved-hl7-$(date +%s)-$$"
-HL7_MSG=$(printf 'MSH|^~\\&|SPOOF|OTHER|OpenELIS|LAB|20260909120000||ORU^R01|%s|P|2.5.1\rPID|1||PAT001\rOBR|1||%s|PANEL\rOBX|1|NM|TEST^Patient||2|unit\r' "${MESSAGE_ID}" "${MESSAGE_ID}")
-# Send one MLLP frame and read until the end-of-block byte. Not nc: BSD nc closes the socket as soon
-# as its input ends, before the ACK arrives, while other variants wait.
-ACK=$(python3 -c '
-import socket, sys
-port, message = int(sys.argv[1]), sys.argv[2]
-with socket.create_connection(("localhost", port), timeout=10) as conn:
-    conn.sendall(b"\x0b" + message.encode("utf-8") + b"\x1c\r")
-    reply = b""
-    while b"\x1c" not in reply:
-        chunk = conn.recv(4096)
-        if not chunk:
-            break
-        reply += chunk
-print(reply.decode("utf-8", "replace"))
-' "${BRIDGE_MLLP_PORT}" "${HL7_MSG}")
-if [[ "${ACK}" != *"MSA|AA|${MESSAGE_ID}"* ]]; then
-    echo "FAIL: the shared listener did not acknowledge durable receipt"
-    exit 1
-fi
+echo "Replaying Mindray's BC-5380 analysis result message through analyzer-mock..."
+# The mock sends one MLLP frame and counts the message as pushed when the Bridge acknowledges it.
+# The acknowledgement follows durable receipt, not delivery, so delivery is asserted on the
+# OpenELIS stub below.
+curl --silent --show-error --fail-with-body \
+    --request POST \
+    --header 'Content-Type: application/json' \
+    --data '{"destination":"mllp://openelis-analyzer-bridge:2575","sample_id":"DEV01260000000000201"}' \
+    "${ANALYZER_MOCK_URL}/simulate/fixture/mindray_bc5380_hl7/cbc/analysis-result" \
+    | jq --exit-status '.pushed == 1' >/dev/null
 
-# The ACK follows durable receipt, not delivery: the bridge stores the result and answers, and
-# the outbox dispatcher delivers it. Wait on the OpenELIS stub below rather than on the ACK.
-assert_normalized_capture "${BRIDGE_CONNECTION_ID}" "${PROFILE_ID}" "TEST" "MLLP"
-echo "PASS: HL7 result on the shared MLLP listener delivered with its saved connection identity"
+assert_normalized_capture "${connection_id}" "mindray-bc5380" "6690-2" "MLLP"
+echo "Mindray HL7 result reached the normalized OpenELIS contract."
+
+body="$(wait_for_normalized_capture "${connection_id}" | jq --raw-output '.request.body')"
+jq --exit-status '
+    [.entry[].resource | select(.resourceType == "Observation")] as $count
+    | any($count[];
+        any(.code.coding[]?; .code == "6690-2")
+        and .valueQuantity.value == 9.81 and .valueQuantity.unit == "10*9/L"
+        and .referenceRange[0].low.value == 4 and .referenceRange[0].high.value == 10)
+      and all($count[]; all(.code.coding[]?; .code != "08001" and .code != "15001"))
+' <<<"${body}" >/dev/null
+echo "Mindray count delivered the white cell count with its unit and range, and no instrument setting or histogram line as a result."
