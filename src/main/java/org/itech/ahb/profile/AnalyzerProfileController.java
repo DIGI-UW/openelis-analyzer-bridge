@@ -1,8 +1,16 @@
 package org.itech.ahb.profile;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,6 +28,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/profiles")
 public class AnalyzerProfileController {
 
+  private static final Set<String> TEMPLATE_PROTOCOLS = Set.of("ASTM", "HL7", "FILE");
+  private static final ObjectMapper TEMPLATES = new ObjectMapper();
+
   private final AnalyzerProfileCatalog catalog;
 
   public AnalyzerProfileController(AnalyzerProfileCatalog catalog) {
@@ -29,6 +40,20 @@ public class AnalyzerProfileController {
   @GetMapping
   public ProfileCatalogResponse list() {
     return new ProfileCatalogResponse("1.0", catalog.catalogFingerprint(), catalog.latest(), catalog.issues());
+  }
+
+  /** The starter profile for a protocol: the template file a new type of that protocol starts from. */
+  @GetMapping("/templates/{protocol}")
+  public JsonNode template(@PathVariable String protocol) throws IOException {
+    if (!TEMPLATE_PROTOCOLS.contains(protocol)) {
+      throw new ProfileNotFoundException("No starter profile for protocol: " + protocol);
+    }
+    Resource template = new ClassPathResource(
+      "analyzer-profile-templates/" + protocol.toLowerCase(Locale.ROOT) + ".json"
+    );
+    try (InputStream content = template.getInputStream()) {
+      return TEMPLATES.readTree(content);
+    }
   }
 
   @GetMapping("/drafts")

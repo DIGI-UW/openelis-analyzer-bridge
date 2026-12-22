@@ -16,6 +16,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Locale;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -72,6 +73,29 @@ class AnalyzerProfileControllerTest {
         .andExpect(jsonPath("$.error").value("profileMeta must be an object"));
       assertThat(catalog.requireDraft(draft.draftId()).profile()).isEqualTo(draft.profile());
     }
+  }
+
+  @Test
+  void servesTheStarterProfileOfAProtocolAsItsTemplateFileStatesIt() throws Exception {
+    for (String protocol : List.of("ASTM", "HL7", "FILE")) {
+      JsonNode template = objectMapper.readTree(
+        Path.of("templates", protocol.toLowerCase(Locale.ROOT) + ".json").toFile()
+      );
+
+      MvcResult served = mockMvc
+        .perform(get("/api/profiles/templates/{protocol}", protocol))
+        .andExpect(status().isOk())
+        .andReturn();
+
+      assertThat(objectMapper.readTree(served.getResponse().getContentAsByteArray())).as(protocol).isEqualTo(template);
+      assertThat(template.path("protocol").path("name").asText()).isEqualTo(protocol);
+    }
+  }
+
+  @Test
+  void aProtocolWithNoStarterProfileIsNotFound() throws Exception {
+    mockMvc.perform(get("/api/profiles/templates/{protocol}", "MQTT")).andExpect(status().isNotFound());
+    mockMvc.perform(get("/api/profiles/templates/{protocol}", "astm")).andExpect(status().isNotFound());
   }
 
   @Test
