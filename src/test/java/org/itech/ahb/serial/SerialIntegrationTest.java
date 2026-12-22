@@ -21,6 +21,7 @@ import org.hl7.fhir.r4.model.Bundle;
 import org.hl7.fhir.r4.model.Device;
 import org.hl7.fhir.r4.model.Observation;
 import org.hl7.fhir.r4.model.Specimen;
+import org.itech.ahb.fhir.TestReadings;
 import org.itech.ahb.outbox.OutboxState;
 import org.itech.ahb.outbox.OutboxTestSupport;
 import org.itech.ahb.config.properties.HTTPForwardServerConfigurationProperties;
@@ -252,6 +253,7 @@ class SerialIntegrationTest {
             if ("ASTM".equals(protocol)) {
                 entry.setAstmResultRecordSelection(AstmResultRecordSelection.all());
             }
+            entry.setResultReading("ASTM".equals(protocol) ? TestReadings.astm() : TestReadings.hl7());
             registry.register("connection:serial-it", entry);
             outbox = OutboxTestSupport.create(directory, httpConfig, registry).startDispatcher();
             MessageNormalizer normalizer = outbox.normalizer(new AnalyzerIdentifier(registry), null);
