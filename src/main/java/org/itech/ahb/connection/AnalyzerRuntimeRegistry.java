@@ -135,7 +135,8 @@ public class AnalyzerRuntimeRegistry {
    * <p>A message that arrived on a shared network listener ({@code listenerPort} set) is resolved
    * among the active connections that declare that listener, in this order:
    * <ol>
-   *   <li>the peer address against each connection's {@code host};</li>
+   *   <li>the peer address against each connection's {@code host}; when every connection at that
+   *       address names another sender, a connection without a host that names this one is used;</li>
    *   <li>the message's sender name (ASTM H.5 or HL7 MSH-3, component 1) against each connection's
    *       {@code senderId};</li>
    *   <li>the pinned profile's {@code identifier_pattern}, which can only rule a connection out;</li>
@@ -195,24 +196,11 @@ public class AnalyzerRuntimeRegistry {
     if (sender == null) {
       candidates = candidates.stream().filter(entry -> entry.getSenderId() == null).toList();
     } else {
-      List<AnalyzerEntry> named = candidates;
-      List<AnalyzerEntry> bySender = named
-        .stream()
-        .filter(entry -> namesWholeField(entry.getSenderId(), sender))
-        .toList();
-      if (bySender.isEmpty()) {
-        // A senderId set before whole-field matching names component 1 only, which is whatever a
-        // lab typed and other instruments can share, so it holds only for its type's kind.
-        String first = senderName(sender);
-        bySender = named
-          .stream()
-          .filter(entry -> entry.getSenderId() != null && entry.getSenderId().equalsIgnoreCase(first))
-          .filter(
-            entry ->
-              entry.getCompiledIdentifierPattern() == null ||
-              entry.getCompiledIdentifierPattern().matcher(sender).find()
-          )
-          .toList();
+      List<AnalyzerEntry> bySender = naming(candidates, sender);
+      if (bySender.isEmpty() && candidates.stream().allMatch(entry -> entry.getSenderId() != null)) {
+        // Every connection at this address names another instrument. One saved without an address
+        // that names this sender is it; one that names nobody is not, so nothing is guessed.
+        bySender = naming(onListener.stream().filter(entry -> entry.getInboundAddress() == null).toList(), sender);
       }
       if (bySender.size() == 1) {
         return new Resolution.Resolved(bySender.get(0), "sender");
@@ -260,6 +248,28 @@ public class AnalyzerRuntimeRegistry {
       sourceId +
       "; set a distinct host on each, or set senderId to each instrument's system name"
     );
+  }
+
+  /** The connections whose {@code senderId} names this sender field. */
+  private static List<AnalyzerEntry> naming(List<AnalyzerEntry> connections, String sender) {
+    List<AnalyzerEntry> byWholeField = connections
+      .stream()
+      .filter(entry -> namesWholeField(entry.getSenderId(), sender))
+      .toList();
+    if (!byWholeField.isEmpty()) {
+      return byWholeField;
+    }
+    // A senderId set before whole-field matching names component 1 only, which is whatever a
+    // lab typed and other instruments can share, so it holds only for its type's kind.
+    String first = senderName(sender);
+    return connections
+      .stream()
+      .filter(entry -> entry.getSenderId() != null && entry.getSenderId().equalsIgnoreCase(first))
+      .filter(
+        entry ->
+          entry.getCompiledIdentifierPattern() == null || entry.getCompiledIdentifierPattern().matcher(sender).find()
+      )
+      .toList();
   }
 
   /**

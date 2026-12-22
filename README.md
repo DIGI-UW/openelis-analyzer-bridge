@@ -329,7 +329,9 @@ A message received on a shared listener is resolved among the active
 connections that declare that listener, in this order:
 
 1. **Address.** Use connections matching the peer address when any exist.
-   Otherwise, consider only connections without an address restriction.
+   Otherwise, consider only connections without an address restriction. When
+   every connection at the peer address names another sender, a connection
+   without an address whose `senderId` matches the message is used.
 2. **Sender.** The one connection whose `senderId` matches the whole sender
    field (ASTM H.5, or HL7 MSH-3 with its components joined by `^`), ignoring
    case; `*` in a `senderId` stands for any characters, as in
