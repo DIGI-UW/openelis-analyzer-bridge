@@ -24,13 +24,9 @@ import org.itech.ahb.profile.SampleFlags;
 /**
  * Extracts lab results from HL7 v2 ORU^R01 messages.
  *
- * <p>Ported from OE's {@code GenericHL7LineInserter.parseObxSegment()} and
- * {@code parseAccessionFromOBR()} — same field extraction logic, without the
- * OE-specific test mapping lookup (bridge doesn't need it; OE maps test codes
- * when it receives the FHIR Bundle).
- *
- * <p>OBR field layout: OBR|seq|placer|filler|panel|...
- * <p>OBX field layout: OBX|seq|valueType|testCode|subId|value|units|refRange|flag|...
+ * <p>The accession is the OBR's filler number, else its placer number
+ * ({@code OBR|seq|placer|filler|panel|...}). Every part of an observation, the patient, the notes
+ * and the specimen descriptor are read where the pinned profile's result parts say they sit.
  */
 @Slf4j
 public class HL7ResultParser {
@@ -50,31 +46,15 @@ public class HL7ResultParser {
   }
 
   /**
-   * Parse HL7 v2 segment lines using the pinned profile's explicit control
-   * recognition mode.
+   * Parse HL7 v2 segment lines, reading every part of each observation the profile selects where
+   * the pinned profile says it sits.
+   *
    * @param segmentLines list of HL7 segment strings
    * @param recognition profile-owned control-result recognition
+   * @param specimenPosition FOLLOWING_OBX binds only the following SPM to an observation; other
+   *     evidence is captured at OBX
+   * @param reading how the pinned profile reads a result
    * @return parsed results with accession, or null if no results found
-   */
-  public static ParsedResults parse(List<String> segmentLines, ControlResultRecognition recognition) {
-    return parse(segmentLines, recognition, Hl7SpecimenPosition.PRECEDING);
-  }
-
-  /** FOLLOWING_OBX binds only the following SPM to an observation; other evidence is captured at OBX. */
-  public static ParsedResults parse(
-    List<String> segmentLines,
-    ControlResultRecognition recognition,
-    Hl7SpecimenPosition specimenPosition
-  ) {
-    return parse(segmentLines, recognition, specimenPosition, Hl7ResultRecordSelection.all(), null);
-  }
-
-  /**
-   * Parse HL7 v2 segment lines, reading every part of each observation the profile selects where
-   * the pinned profile says it sits. A profile that declares no result parts is read as it always
-   * was.
-   *
-   * @param reading how the pinned profile reads a result; null for the established reading
    */
   public static ParsedResults parse(
     List<String> segmentLines,
@@ -85,10 +65,11 @@ public class HL7ResultParser {
   ) {
     Objects.requireNonNull(specimenPosition, "specimenPosition");
     Objects.requireNonNull(resultRecordSelection, "resultRecordSelection");
+    Objects.requireNonNull(reading, "The profile's result reading is required");
+    Hl7ResultParts parts = Objects.requireNonNull(reading.hl7Parts(), "An HL7 profile's result parts are required");
     if (segmentLines == null || segmentLines.isEmpty()) {
       return null;
     }
-    Hl7ResultParts parts = reading == null ? null : reading.hl7Parts();
 
     String accession = null;
     SegmentFields fieldValues = new SegmentFields();
@@ -128,26 +109,24 @@ public class HL7ResultParser {
       if ("OBR".equals(segment)) {
         accession = parseAccessionFromOBR(line, delimiters);
       }
-      if (parts != null) {
-        if ("PID".equals(segment)) {
-          patient = readPatient(fieldValues, parts);
-        }
-        String descriptor = Hl7ResultParts.read(parts.specimenDescriptor(), fieldValues);
-        if (!descriptor.isEmpty()) {
-          specimenDescriptor = descriptor;
-        }
-        if ("NTE".equals(segment)) {
-          String note = Hl7ResultParts.read(parts.note(), fieldValues);
-          if (!note.isEmpty() && pending != null) {
-            pending = pending.withNote(note);
-          } else if (!note.isEmpty() && noteTarget >= 0) {
-            AnalyzerResult target = results.get(noteTarget);
-            results.set(noteTarget, target.withParts(target.parts().withNote(note)));
-          }
+      if ("PID".equals(segment)) {
+        patient = readPatient(fieldValues, parts);
+      }
+      String descriptor = Hl7ResultParts.read(parts.specimenDescriptor(), fieldValues);
+      if (!descriptor.isEmpty()) {
+        specimenDescriptor = descriptor;
+      }
+      if ("NTE".equals(segment)) {
+        String note = Hl7ResultParts.read(parts.note(), fieldValues);
+        if (!note.isEmpty() && pending != null) {
+          pending = pending.withNote(note);
+        } else if (!note.isEmpty() && noteTarget >= 0) {
+          AnalyzerResult target = results.get(noteTarget);
+          results.set(noteTarget, target.withParts(target.parts().withNote(note)));
         }
       }
 
-      SampleFlags.Reported flag = "OBX".equals(segment) && reading != null && parts != null
+      SampleFlags.Reported flag = "OBX".equals(segment)
         ? reading
           .sampleFlags()
           .read(
@@ -161,16 +140,14 @@ public class HL7ResultParser {
           sampleFlags.add(new SampleFlag(flag.code(), flag.name(), flag.value()));
         }
       } else if ("OBX".equals(segment) && resultRecordSelection.includes(fieldValues)) {
-        AnalyzerResult result = parts == null
-          ? parseObxSegment(line, delimiters)
-          : readObservation(fieldValues, parts, reading, delimiters);
+        AnalyzerResult result = readObservation(fieldValues, parts, reading, delimiters);
         if (result != null) {
           String specimenId = actualAccession(accession);
           if (specimenPosition == Hl7SpecimenPosition.FOLLOWING_OBX) {
             pending = new PendingObservation(result, specimenId, fieldValues.snapshot());
           } else {
             results.add(recognize(result, specimenId, fieldValues, recognition));
-            noteTarget = parts == null ? -1 : results.size() - 1;
+            noteTarget = results.size() - 1;
           }
         }
       }
@@ -420,20 +397,24 @@ public class HL7ResultParser {
   /**
    * Parse HL7 from raw message string (splits on segment terminators first).
    */
-  public static ParsedResults parseRaw(String rawHl7, ControlResultRecognition recognition) {
-    if (rawHl7 == null || rawHl7.isBlank()) return null;
+  public static ParsedResults parseRaw(
+    String rawHl7,
+    ControlResultRecognition recognition,
+    Hl7SpecimenPosition specimenPosition,
+    Hl7ResultRecordSelection resultRecordSelection,
+    ResultReading reading
+  ) {
     // Normalize terminators: \r\n → \r, \n → \r, then split
-    String normalized = rawHl7.replace("\r\n", "\r").replace("\n", "\r");
+    String normalized = rawHl7 == null ? "" : rawHl7.replace("\r\n", "\r").replace("\n", "\r");
     List<String> segments = new ArrayList<>();
     for (String seg : normalized.split("\r")) {
       if (!seg.isBlank()) segments.add(seg);
     }
-    return parse(segments, recognition);
+    return parse(segments, recognition, specimenPosition, resultRecordSelection, reading);
   }
 
   /**
    * Parse accession from OBR segment.
-   * Ported from GenericHL7LineInserter.parseAccessionFromOBR().
    *
    * OBR|seq|placer|filler|panel...
    * Try filler (field 3) first, fall back to placer (field 2).
@@ -445,65 +426,6 @@ public class HL7ResultParser {
     }
     if (fields.length > 2 && !fields[2].isBlank()) {
       return fields[2].trim();
-    }
-    return null;
-  }
-
-  /**
-   * Parse one OBX segment to extract a test result.
-   * Ported from GenericHL7LineInserter.parseObxSegment().
-   *
-   * OBX|seq|valueType|testCode|subId|value|units|refRange|flag...
-   *     [1]   [2]      [3]     [4]   [5]   [6]
-   */
-  private static AnalyzerResult parseObxSegment(String obxLine, Delimiters delimiters) {
-    String[] fields = split(obxLine, delimiters.field());
-    if (fields.length < 6) return null;
-
-    String testCode = extractTestCode(fields[3], delimiters);
-    if (testCode == null || testCode.isBlank()) return null;
-
-    String value = fields.length > 5 ? fields[5].trim() : "";
-    if (value.isBlank()) return null;
-
-    String units = "";
-    if (fields.length > 6 && !fields[6].isBlank()) {
-      units = split(fields[6], delimiters.component())[0].trim();
-    }
-
-    String valueType = fields.length > 2 ? fields[2].trim() : "";
-    boolean isNumeric = ("NM".equals(valueType) || "SN".equals(valueType)) && NumericValue.isBoundedDecimal(value);
-
-    // Use test code as both code and name (OE will map via AnalyzerTestNameCache)
-    return isNumeric
-      ? AnalyzerResult.numeric(testCode, testCode, value, units)
-      : AnalyzerResult.text(testCode, testCode, value);
-  }
-
-  /**
-   * Extract test code from OBX-3 CE (Coded Element) field.
-   * Ported from GenericHL7LineInserter.extractTestCode().
-   *
-   * Handles two formats:
-   * - Simple: "WBC" (component 1)
-   * - Complex: "^^^WBC^WHITE BLOOD CELL" (component 4)
-   */
-  private static String extractTestCode(String obx3Field, Delimiters delimiters) {
-    if (obx3Field == null || obx3Field.isBlank()) return null;
-
-    String[] components = split(obx3Field, delimiters.component());
-
-    // Strategy 1: component 1 (simple format)
-    if (components.length > 0 && !components[0].isBlank()) {
-      return components[0].trim();
-    }
-    // Strategy 2: component 4 (complex format with empty leading components)
-    if (components.length >= 4 && !components[3].isBlank()) {
-      return components[3].trim();
-    }
-    // Strategy 3: last non-empty component
-    for (int i = components.length - 1; i >= 0; i--) {
-      if (!components[i].isBlank()) return components[i].trim();
     }
     return null;
   }
@@ -572,16 +494,13 @@ public class HL7ResultParser {
 
     /** Interpret selected tabular values once with the retained receipt settings. */
     public ParsedResults withTabularReading(ResultReading reading) {
-      ResultReading effective = reading == null
-        ? new ResultReading(null, null, '.', Map.of(), Map.of(), null)
-        : reading;
       List<AnalyzerResult> interpreted = results
         .stream()
         .map(result -> {
           String raw = result.value();
           String subIdentity = result.parts() == null ? "" : result.parts().subIdentity();
-          String canonical = effective.canonicalNumber(raw);
-          boolean failed = effective.isRunFailure(result.testCode(), subIdentity, raw);
+          String canonical = reading.canonicalNumber(raw);
+          boolean failed = reading.isRunFailure(result.testCode(), subIdentity, raw);
           String number = !failed && NumericValue.isBoundedDecimal(canonical) ? canonical : null;
           String call = failed || number != null ? null : raw;
           return result.withParts(
@@ -609,7 +528,7 @@ public class HL7ResultParser {
 
     /** These results under the profile's own codes, where the connection sets other codes for its instrument. */
     public ParsedResults underProfileCodes(org.itech.ahb.profile.ResultReading reading) {
-      if (reading == null || reading.profileCodeByInstrumentCode().isEmpty()) {
+      if (reading.profileCodeByInstrumentCode().isEmpty()) {
         return this;
       }
       return new ParsedResults(

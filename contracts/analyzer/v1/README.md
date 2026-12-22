@@ -77,8 +77,10 @@ the OBR before it; `patientId` and `patientName` in the PID (the name field is
 read as family and given); `specimenDescriptor` in the OBR or SPM; and `note` in
 an NTE that follows the observation. OBX-2 decides whether the value is a number
 (`NM`, `SN`) or an answer. Repetitions of the flag field (`H~A`) are separate
-flags. An observation with no value is not a result. A profile without
-`resultParts` is read as before: OBX-3, OBX-5 and OBX-6 only.
+flags. An observation with no value is not a result. `resultParts` is required
+of every ASTM and HL7 profile: an ASTM profile's must locate `testCode`, an HL7
+profile's `testCode` and `value`. A profile of either protocol without it is
+refused.
 
 `resultRecordSelection` says which OBX segments carry results. `ALL`, the
 default, reads every one. `EXCLUDE` names a `targetField` and the `values` that

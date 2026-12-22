@@ -22,7 +22,7 @@ class HL7FollowingSpecimenTest {
   }
 
   private static HL7ResultParser.ParsedResults following(List<String> segments, ControlResultRecognition rules) {
-    return HL7ResultParser.parse(segments, rules, org.itech.ahb.profile.Hl7SpecimenPosition.FOLLOWING_OBX);
+    return TestReadings.parseHl7(segments, rules, org.itech.ahb.profile.Hl7SpecimenPosition.FOLLOWING_OBX);
   }
 
   @Test
@@ -116,8 +116,8 @@ class HL7FollowingSpecimenTest {
   @Test
   void defaultPreservesPrecedingSpecimenBehavior() {
     var segments = List.of("OBR|1||ACC|PANEL", specimen("Q"), "OBX|1|NM|A||1|unit");
-    var prior = HL7ResultParser.parse(segments, RECOGNITION);
-    var explicit = HL7ResultParser.parse(segments, RECOGNITION, org.itech.ahb.profile.Hl7SpecimenPosition.PRECEDING);
+    var prior = TestReadings.parseHl7(segments, RECOGNITION);
+    var explicit = TestReadings.parseHl7(segments, RECOGNITION, org.itech.ahb.profile.Hl7SpecimenPosition.PRECEDING);
     assertNotNull(prior);
     assertTrue(prior.results().get(0).isControl());
     assertEquals(prior, explicit);

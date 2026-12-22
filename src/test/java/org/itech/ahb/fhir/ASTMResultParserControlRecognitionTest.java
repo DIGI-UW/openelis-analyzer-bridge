@@ -59,7 +59,7 @@ class ASTMResultParserControlRecognitionTest {
             ControlResultRecognition recognition =
                     TestControlRecognitions.rule("FIELD_EQUALS", "O.12", "Q");
             ParsedResults parsed = ASTMResultParser.parse(
-                    lines(ASTM_QC_O12_Q), recognition, ALL_RESULTS);
+                    lines(ASTM_QC_O12_Q), recognition, ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals("QC_SAMPLE001", parsed.accessionNumber());
@@ -73,7 +73,7 @@ class ASTMResultParserControlRecognitionTest {
             ControlResultRecognition recognition =
                     TestControlRecognitions.rule("SPECIMEN_ID_PREFIX", null, "QC-");
             ParsedResults parsed = ASTMResultParser.parse(
-                    lines(ASTM_QC_PREFIX), recognition, ALL_RESULTS);
+                    lines(ASTM_QC_PREFIX), recognition, ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals("QC-LOT-001", parsed.accessionNumber());
@@ -88,7 +88,7 @@ class ASTMResultParserControlRecognitionTest {
                     TestControlRecognitions.rule(
                             "SPECIMEN_ID_PATTERN", null, "^QC-LOT-\\d{3}$");
             ParsedResults parsed = ASTMResultParser.parse(
-                    lines(ASTM_QC_PREFIX), recognition, ALL_RESULTS);
+                    lines(ASTM_QC_PREFIX), recognition, ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals("QC-LOT-001", parsed.accessionNumber());
@@ -102,7 +102,7 @@ class ASTMResultParserControlRecognitionTest {
             ControlResultRecognition recognition =
                     TestControlRecognitions.rule("FIELD_EQUALS", "O.12", "Q");
             ParsedResults parsed = ASTMResultParser.parse(
-                    lines(ASTM_PATIENT_O12_P), recognition, ALL_RESULTS);
+                    lines(ASTM_PATIENT_O12_P), recognition, ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertFalse(parsed.results().get(0).isControl());
@@ -114,7 +114,7 @@ class ASTMResultParserControlRecognitionTest {
             ControlResultRecognition recognition =
                     TestControlRecognitions.rule("FIELD_EQUALS", "O.12", "Q");
             ParsedResults parsed = ASTMResultParser.parse(
-                    lines(ASTM_TWO_RESULTS), recognition, ALL_RESULTS);
+                    lines(ASTM_TWO_RESULTS), recognition, ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals(2, parsed.results().size());
@@ -131,7 +131,7 @@ class ASTMResultParserControlRecognitionTest {
         @DisplayName("NONE does not classify O.12=Q")
         void noneDoesNotClassifyActionCode() {
             ParsedResults parsed = ASTMResultParser.parse(
-                    lines(ASTM_QC_O12_Q), ControlResultRecognition.none(), ALL_RESULTS);
+                    lines(ASTM_QC_O12_Q), ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertFalse(parsed.results().get(0).isControl());

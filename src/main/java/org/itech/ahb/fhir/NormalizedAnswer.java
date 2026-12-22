@@ -16,40 +16,32 @@ final class NormalizedAnswer {
 
   static void apply(Observation observation, FhirBundleBuilder.AnalyzerResult result, ResultReading reading) {
     String sub = result.parts() == null ? "" : result.parts().subIdentity();
-    if (reading != null) {
-      for (var coding : reading.definition(result.testCode(), sub).path("codings")) {
-        String system = coding.path("system").asText();
-        String code = coding.path("code").asText();
-        if (
-          !system.isBlank() &&
-          !code.isBlank() &&
-          observation
-            .getCode()
-            .getCoding()
-            .stream()
-            .noneMatch(existing -> system.equals(existing.getSystem()) && code.equals(existing.getCode()))
-        ) {
-          observation.getCode().addCoding(new Coding(system, code, coding.path("display").asText(null)));
-        }
+    for (var coding : reading.definition(result.testCode(), sub).path("codings")) {
+      String system = coding.path("system").asText();
+      String code = coding.path("code").asText();
+      if (
+        !system.isBlank() &&
+        !code.isBlank() &&
+        observation
+          .getCode()
+          .getCoding()
+          .stream()
+          .noneMatch(existing -> system.equals(existing.getSystem()) && code.equals(existing.getCode()))
+      ) {
+        observation.getCode().addCoding(new Coding(system, code, coding.path("display").asText(null)));
       }
     }
     if (observation.hasDataAbsentReason()) return;
     String raw = result.parts() != null ? result.parts().call() : result.isNumeric() ? null : result.value();
     if (raw == null) return;
-    String canonical = reading == null ? raw : reading.canonicalAnswer(result.testCode(), sub, raw);
+    String canonical = reading.canonicalAnswer(result.testCode(), sub, raw);
     observation.addExtension(ANSWER, new StringType(canonical));
     CodeableConcept meaning = new CodeableConcept().setText(canonical);
-    if (reading != null) {
-      for (var coding : reading.definition(result.testCode(), sub).path("value_codes").path(canonical)) {
-        if (coding.hasNonNull("system") && coding.hasNonNull("code")) {
-          meaning.addCoding(
-            new Coding(
-              coding.path("system").asText(),
-              coding.path("code").asText(),
-              coding.path("display").asText(null)
-            )
-          );
-        }
+    for (var coding : reading.definition(result.testCode(), sub).path("value_codes").path(canonical)) {
+      if (coding.hasNonNull("system") && coding.hasNonNull("code")) {
+        meaning.addCoding(
+          new Coding(coding.path("system").asText(), coding.path("code").asText(), coding.path("display").asText(null))
+        );
       }
     }
     if (observation.hasValueQuantity()) {

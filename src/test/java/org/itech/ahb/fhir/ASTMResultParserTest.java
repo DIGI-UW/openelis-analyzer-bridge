@@ -58,7 +58,7 @@ class ASTMResultParserTest {
         @Test
         @DisplayName("Should extract accession from O-record specimen ID")
         void shouldExtractAccession() {
-            ParsedResults parsed = ASTMResultParser.parseRaw(VALID_ASTM_MESSAGE, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(VALID_ASTM_MESSAGE, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals("SAMPLE001", parsed.accessionNumber());
@@ -67,7 +67,7 @@ class ASTMResultParserTest {
         @Test
         @DisplayName("Should extract correct number of results from R-records")
         void shouldExtractAllResults() {
-            ParsedResults parsed = ASTMResultParser.parseRaw(VALID_ASTM_MESSAGE, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(VALID_ASTM_MESSAGE, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals(2, parsed.results().size());
@@ -76,7 +76,7 @@ class ASTMResultParserTest {
         @Test
         @DisplayName("Should extract test codes from R-record")
         void shouldExtractTestCodes() {
-            ParsedResults parsed = ASTMResultParser.parseRaw(VALID_ASTM_MESSAGE, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(VALID_ASTM_MESSAGE, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             List<String> codes = parsed.results().stream()
@@ -87,7 +87,7 @@ class ASTMResultParserTest {
         @Test
         @DisplayName("Should extract values from R-record")
         void shouldExtractValues() {
-            ParsedResults parsed = ASTMResultParser.parseRaw(VALID_ASTM_MESSAGE, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(VALID_ASTM_MESSAGE, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals("1520.5", parsed.results().get(0).value());
@@ -97,7 +97,7 @@ class ASTMResultParserTest {
         @Test
         @DisplayName("Should extract units from R-record")
         void shouldExtractUnits() {
-            ParsedResults parsed = ASTMResultParser.parseRaw(VALID_ASTM_MESSAGE, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(VALID_ASTM_MESSAGE, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals("copies/mL", parsed.results().get(0).units());
@@ -112,7 +112,7 @@ class ASTMResultParserTest {
             // extraction — the parser only relies on | (field) and ^ (component)
             // which are the same in both delimiter sets.
             ParsedResults parsed = ASTMResultParser.parseRaw(
-                    REAL_GENEXPERT_MESSAGE, ControlResultRecognition.none(), GENEXPERT_RESULTS);
+                    REAL_GENEXPERT_MESSAGE, ControlResultRecognition.none(), GENEXPERT_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals("ACC-REAL-001", parsed.accessionNumber(),
@@ -139,14 +139,14 @@ class ASTMResultParserTest {
                     + "R|1|^^^GLUCOSE|95.0|mg/dL\r"
                     + "L|1\r";
 
-            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals("GLUCOSE", parsed.results().get(0).testCode());
         }
 
         @Test
-        @DisplayName("^CODE format - component 2 extracted")
+        @DisplayName("^CODE format - a record with no test code is coded by its panel code")
         void singleCaretFormat() {
             String msg = "H|\\^&|||Analyzer\r"
                     + "P|1\r"
@@ -154,14 +154,14 @@ class ASTMResultParserTest {
                     + "R|1|^GLUCOSE|95.0|mg/dL\r"
                     + "L|1\r";
 
-            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals("GLUCOSE", parsed.results().get(0).testCode());
         }
 
         @Test
-        @DisplayName("Plain CODE format - whole field used")
+        @DisplayName("Plain CODE format - delivered under its whole test field")
         void plainFormat() {
             String msg = "H|\\^&|||Analyzer\r"
                     + "P|1\r"
@@ -169,7 +169,7 @@ class ASTMResultParserTest {
                     + "R|1|GLUCOSE|95.0|mg/dL\r"
                     + "L|1\r";
 
-            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals("GLUCOSE", parsed.results().get(0).testCode());
@@ -189,7 +189,7 @@ class ASTMResultParserTest {
                     + "R|1|^^^TEST|NEGATIVE^||\r"
                     + "L|1\r";
 
-            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals("NEGATIVE", parsed.results().get(0).value());
@@ -204,7 +204,7 @@ class ASTMResultParserTest {
                     + "R|1|^^^TEST|^3.10|mg/dL\r"
                     + "L|1\r";
 
-            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals("3.10", parsed.results().get(0).value());
@@ -219,7 +219,7 @@ class ASTMResultParserTest {
                     + "R|1|^^^TEST|POS^^^||\r"
                     + "L|1\r";
 
-            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals("POS", parsed.results().get(0).value());
@@ -234,7 +234,7 @@ class ASTMResultParserTest {
             ControlResultRecognition recognition =
                     TestControlRecognitions.rule("FIELD_EQUALS", "O.12", "Q");
             return ASTMResultParser.parse(
-                    List.of(message.split("[\\r\\n]+")), recognition, ALL_RESULTS);
+                    List.of(message.split("[\\r\\n]+")), recognition, ALL_RESULTS, TestReadings.astm());
         }
 
         @Test
@@ -258,7 +258,7 @@ class ASTMResultParserTest {
         @Test
         @DisplayName("O.12 = 'P' (normal) -> result.isControl() = false")
         void normalSampleNotFlaggedAsQc() {
-            ParsedResults parsed = ASTMResultParser.parseRaw(VALID_ASTM_MESSAGE, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(VALID_ASTM_MESSAGE, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertFalse(parsed.results().get(0).isControl(),
@@ -274,7 +274,7 @@ class ASTMResultParserTest {
                     + "R|1|^^^TEST|5.0|units\r"
                     + "L|1\r";
 
-            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertFalse(parsed.results().get(0).isControl());
@@ -335,7 +335,7 @@ class ASTMResultParserTest {
                     + "R|1|^^^ALT|35.2|U/L|10-40|N||F||20260202115530||\r"
                     + "L|1\r";
 
-            ParsedResults parsed = ASTMResultParser.parseRaw(fixture, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(fixture, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertFalse(parsed.results().get(0).isControl(),
@@ -371,7 +371,7 @@ class ASTMResultParserTest {
         }
 
         private String testTime(String message) {
-            ParsedResults parsed = ASTMResultParser.parseRaw(message, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(message, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
             assertNotNull(parsed);
             return parsed.results().get(0).timestamp();
         }
@@ -435,7 +435,13 @@ class ASTMResultParserTest {
         @Test
         @DisplayName("Numeric value '1520.5' -> isNumeric = true")
         void numericValueDetected() {
-            ParsedResults parsed = ASTMResultParser.parseRaw(VALID_ASTM_MESSAGE, ControlResultRecognition.none(), ALL_RESULTS);
+            String msg = "H|\\^&|||Analyzer\r"
+                    + "P|1\r"
+                    + "O|1|ACC001\r"
+                    + "R|1|^^^TEST|^1520.5|copies/mL\r"
+                    + "L|1\r";
+
+            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertTrue(parsed.results().get(0).isNumeric());
@@ -450,7 +456,7 @@ class ASTMResultParserTest {
                     + "R|1|^^^TEST|NEGATIVE||\r"
                     + "L|1\r";
 
-            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertFalse(parsed.results().get(0).isNumeric());
@@ -470,7 +476,7 @@ class ASTMResultParserTest {
                     + "R|1|^PANEL^^ANALYTE^^|POSITIVE|\r"
                     + "L|1\r";
 
-            ParsedResults parsed = ASTMResultParser.parseRaw(message, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(message, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals(1, parsed.results().size());
@@ -494,7 +500,7 @@ class ASTMResultParserTest {
         @Test
         @DisplayName("Only Main Results (Component 5 non-empty) forwarded from CTNG cartridge")
         void onlyMainResultsForwarded() {
-            ParsedResults parsed = ASTMResultParser.parseRaw(CTNG_MESSAGE, ControlResultRecognition.none(), GENEXPERT_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(CTNG_MESSAGE, ControlResultRecognition.none(), GENEXPERT_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals(2, parsed.results().size(), "Only 2 Main Results (CT + NG) from 8 R-records");
@@ -503,7 +509,7 @@ class ASTMResultParserTest {
         @Test
         @DisplayName("Main Results carry per-analyte test codes (CT, NG)")
         void mainResultsCarryAnalyteCodes() {
-            ParsedResults parsed = ASTMResultParser.parseRaw(CTNG_MESSAGE, ControlResultRecognition.none(), GENEXPERT_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(CTNG_MESSAGE, ControlResultRecognition.none(), GENEXPERT_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             List<String> codes = parsed.results().stream()
@@ -514,7 +520,7 @@ class ASTMResultParserTest {
         @Test
         @DisplayName("Main Result values cleaned correctly (POS^→POS, NOT DETECTED)")
         void mainResultValuesClean() {
-            ParsedResults parsed = ASTMResultParser.parseRaw(CTNG_MESSAGE, ControlResultRecognition.none(), GENEXPERT_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(CTNG_MESSAGE, ControlResultRecognition.none(), GENEXPERT_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals("POS", parsed.results().get(0).value());
@@ -524,7 +530,7 @@ class ASTMResultParserTest {
         @Test
         @DisplayName("Analyte rows (CT1, NG2), Complementary (Ct, EndPt), and controls (SAC) all filtered out")
         void analyteAndComplementaryFiltered() {
-            ParsedResults parsed = ASTMResultParser.parseRaw(CTNG_MESSAGE, ControlResultRecognition.none(), GENEXPERT_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(CTNG_MESSAGE, ControlResultRecognition.none(), GENEXPERT_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             List<String> codes = parsed.results().stream()
@@ -543,7 +549,7 @@ class ASTMResultParserTest {
                     + "R|1|^^^GLUCOSE|95.0|mg/dL\r"
                     + "L|1\r";
 
-            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals(1, parsed.results().size());
@@ -559,19 +565,19 @@ class ASTMResultParserTest {
         @Test
         @DisplayName("Null input -> returns null")
         void nullInputReturnsNull() {
-            assertNull(ASTMResultParser.parseRaw(null, ControlResultRecognition.none(), ALL_RESULTS));
+            assertNull(ASTMResultParser.parseRaw(null, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm()));
         }
 
         @Test
         @DisplayName("Empty input -> returns null")
         void emptyInputReturnsNull() {
-            assertNull(ASTMResultParser.parseRaw("", ControlResultRecognition.none(), ALL_RESULTS));
+            assertNull(ASTMResultParser.parseRaw("", ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm()));
         }
 
         @Test
         @DisplayName("Blank input -> returns null")
         void blankInputReturnsNull() {
-            assertNull(ASTMResultParser.parseRaw("   ", ControlResultRecognition.none(), ALL_RESULTS));
+            assertNull(ASTMResultParser.parseRaw("   ", ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm()));
         }
 
         @Test
@@ -582,7 +588,7 @@ class ASTMResultParserTest {
                     + "O|1|ACC001\r"
                     + "L|1\r";
 
-            assertNull(ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS));
+            assertNull(ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm()));
         }
 
         @Test
@@ -594,7 +600,7 @@ class ASTMResultParserTest {
                     + "O|1|ACC001\r"
                     + "L|1\r";
 
-            assertNull(ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS));
+            assertNull(ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm()));
         }
 
         @Test
@@ -606,7 +612,7 @@ class ASTMResultParserTest {
                     + "R|1|^^^TEST|5.0|units\r"
                     + "L|1\r";
 
-            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS);
+            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
 
             assertNotNull(parsed);
             assertEquals("SAMPLE123", parsed.accessionNumber());
@@ -626,7 +632,7 @@ class ASTMResultParserTest {
             // Actually: accession is set per O-record parse. Let's trace:
             // extractAccessionNumber("O|1|") -> fields[2] = "" -> returns null
             // So accession remains null and R-record is skipped -> returns null
-            assertNull(ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS));
+            assertNull(ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm()));
         }
     }
 }

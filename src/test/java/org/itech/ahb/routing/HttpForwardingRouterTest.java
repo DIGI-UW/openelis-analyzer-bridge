@@ -20,6 +20,7 @@ import org.hl7.fhir.r4.model.Observation;
 import org.itech.ahb.config.properties.HTTPForwardServerConfigurationProperties;
 import org.itech.ahb.connection.AnalyzerRuntimeRegistry;
 import org.itech.ahb.connection.AnalyzerRuntimeRegistry.AnalyzerEntry;
+import org.itech.ahb.fhir.TestReadings;
 import org.itech.ahb.model.Protocol;
 import org.itech.ahb.model.Transport;
 import org.itech.ahb.normalizer.MessageEnvelope;
@@ -336,6 +337,7 @@ class HttpForwardingRouterTest {
     entry.setInboundTransport("HTTP");
     entry.setControlResultRecognition(ControlResultRecognition.none());
     entry.setAstmResultRecordSelection(AstmResultRecordSelection.all());
+    entry.setResultReading(TestReadings.astm());
     entry.setRecognitionFingerprint("sha256:" + "0".repeat(64));
     registry.register(sourceId, entry);
     return OutboxTestSupport.create(tmpDir, minimalConfig(), registry);

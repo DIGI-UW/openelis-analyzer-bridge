@@ -102,6 +102,17 @@ public class NormalizedBundleRenderer {
         "FHIR routing requires ASTM result-record selection from a pinned profile"
       );
     }
+    ResultReading reading = analyzer.getResultReading();
+    if (
+      reading == null ||
+      (envelope.getProtocol() == Protocol.ASTM && reading.astmParts() == null) ||
+      (envelope.getProtocol() == Protocol.HL7 && reading.hl7Parts() == null)
+    ) {
+      return new Outcome.Failed(
+        FailureReason.UNPINNED_PROFILE,
+        "FHIR routing requires the result reading of a pinned profile"
+      );
+    }
 
     return envelope.getProtocol() == Protocol.CSV
       ? renderTabular(envelope, analyzer, targetUri)
@@ -292,7 +303,7 @@ public class NormalizedBundleRenderer {
     );
     ResultReading reading = analyzer.getResultReading();
     HL7ResultParser.ParsedResults sorted = parsed.underProfileCodes(reading);
-    if (envelope.getProtocol() == Protocol.CSV && reading != null) {
+    if (envelope.getProtocol() == Protocol.CSV) {
       // A socket parser sorts flag records out as it reads; a tabular file's rows are sorted here.
       sorted = sorted.withFileSampleFlags(reading.sampleFlags()).withTabularReading(reading);
     }

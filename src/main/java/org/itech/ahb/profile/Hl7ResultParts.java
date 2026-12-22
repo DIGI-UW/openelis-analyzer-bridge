@@ -32,15 +32,15 @@ public record Hl7ResultParts(
   private static final Pattern PATH = Pattern.compile("^(OBX|OBR|PID|NTE|SPM)\\.[1-9][0-9]*(\\.[1-9][0-9]*){0,2}$");
 
   public Hl7ResultParts {
-    Objects.requireNonNull(testCode, "A profile that declares result parts says where the test code sits");
-    Objects.requireNonNull(value, "A profile that declares result parts says where the value sits");
+    Objects.requireNonNull(testCode, "An HL7 profile's result parts say where the test code sits");
+    Objects.requireNonNull(value, "An HL7 profile's result parts say where the value sits");
   }
 
-  /** The profile's parts, or null when it declares none and is read the way it always was. */
+  /** The parts an HL7 profile declares. */
   public static Hl7ResultParts fromProfile(JsonNode configDefaults) {
     JsonNode parts = configDefaults.path("extractionOverrides").path("resultParts");
     if (!parts.isObject()) {
-      return null;
+      throw new IllegalArgumentException("An HL7 profile declares configDefaults.extractionOverrides.resultParts");
     }
     return new Hl7ResultParts(
       path(parts, "testCode"),

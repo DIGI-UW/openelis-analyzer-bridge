@@ -65,7 +65,9 @@ class FhirBundleBuilderTest {
                 "TCP",
                 DeviceInfo.fromSenderToken("127.0.0.1", "TEST"),
                 recognition,
-                "sha256:" + "0".repeat(64));
+                "sha256:" + "0".repeat(64),
+                null,
+                TestReadings.astm());
         return FhirBundleBuilder.buildNormalizedBundle(ACCESSION, assessed, context, code -> null, DELIVERY_ID);
     }
 
@@ -87,7 +89,8 @@ class FhirBundleBuilderTest {
                     DeviceInfo.fromSenderToken("127.0.0.1", "TEST"),
                     ControlResultRecognition.none(),
                     "sha256:" + "0".repeat(64),
-                    fingerprint);
+                    fingerprint,
+                    TestReadings.astm());
 
             Bundle bundle = parseBundle(FhirBundleBuilder.buildNormalizedBundle(ACCESSION,
                     List.of(AnalyzerResult.numeric("WBC", "WBC", "7.5", "10*3/uL")), context, code -> null,

@@ -90,21 +90,21 @@ public record FileReceiptContext(
       entry.getTabularResultValueSelection(),
       entry.getControlResultRecognition(),
       entry.getCodeToLoinc(),
-      entry.getResultReading() == null ? Map.of() : entry.getResultReading().profileCodeByInstrumentCode(),
+      entry.getResultReading().profileCodeByInstrumentCode(),
       entry.getTestCodeValues(),
       entry.getTestCodeSubIdentities(),
       entry.getFileArchive(),
       flagsOf(entry.getResultReading()),
-      entry.getResultReading() == null ? null : entry.getResultReading().definitions(),
-      entry.getResultReading() == null ? '.' : entry.getResultReading().decimalSeparator(),
-      entry.getResultReading() == null ? Map.of() : entry.getResultReading().runFailures(),
+      entry.getResultReading().definitions(),
+      entry.getResultReading().decimalSeparator(),
+      entry.getResultReading().runFailures(),
       entry.getReceptionPurpose()
     );
   }
 
   /** The flags the profile declares, or nothing, so a profile without flags keeps its interpretation hash. */
   private static SampleFlags flagsOf(org.itech.ahb.profile.ResultReading reading) {
-    return reading == null || reading.sampleFlags().codes().isEmpty() ? null : reading.sampleFlags();
+    return reading.sampleFlags().codes().isEmpty() ? null : reading.sampleFlags();
   }
 
   /** Renaming the source is not a reinterpretation. Parser choices, assay and profile pin are. */

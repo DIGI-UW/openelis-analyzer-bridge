@@ -88,7 +88,7 @@ class FileResultParserTestCodeValuesTest {
       Map.of("2", "IC")
     )
       .get(0)
-      .withTabularReading(null)
+      .withTabularReading(TestReadings.tabular())
       .results();
 
     assertThat(results)
