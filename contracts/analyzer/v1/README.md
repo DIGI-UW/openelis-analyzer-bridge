@@ -169,9 +169,8 @@ mapping, result-value selection, and control recognition. HTTP activation does
 not start a folder watcher. `filePattern` remains profile data for the existing
 FILE contract but is not used for HTTP delivery. No shipped profile is changed
 implicitly; an HTTP-capable profile must explicitly offer these connection fields.
-Inbound HTTP cannot be actively probed as a remote instrument endpoint: profiles
-should declare `connectionTest: false`, and actual input delivery supplies traffic
-evidence. A direct probe request reports failure with `http.input.verify.with.delivery`.
+Inbound HTTP cannot be actively probed as a remote instrument endpoint: actual
+input delivery supplies traffic evidence. A direct probe request reports failure with `http.input.verify.with.delivery`.
 
 Each accession is forwarded separately. The request succeeds only after all
 accessions are accepted. HTTP tabular retries use the FILE identity below, hashing

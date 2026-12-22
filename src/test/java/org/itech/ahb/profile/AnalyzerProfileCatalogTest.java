@@ -273,7 +273,7 @@ class AnalyzerProfileCatalogTest {
     var staleSuccessor = catalog.updateSharedDraft(profileId, 1, "second-editor");
     ObjectNode candidate = firstSuccessor.profile();
     ((ObjectNode) candidate.path("profileMeta")).put("displayName", "Shared Site Profile Updated");
-    ((ObjectNode) candidate.path("configDefaults")).put("aggregationMode", "BY_SPECIMEN");
+    candidate.put("identifier_pattern", "GENEXPERT|CEPHEID|XPERT");
     catalog.updateDraft(firstSuccessor.draftId(), candidate, "profile-editor");
 
     ProfileRevision revisionTwo = catalog.publishDraft(firstSuccessor.draftId(), "profile-publisher");

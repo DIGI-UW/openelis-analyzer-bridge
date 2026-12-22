@@ -7,15 +7,12 @@
     "displayName": "KH Medical RADIONE (Ebola/Marburg RP033)",
     "confidence": "MEDIUM"
   },
-  "analyzer_name": "KH Medical RADIONE",
   "manufacturer": "KH Medical",
   "model": "RADIONE KM010",
   "category": "MOLECULAR",
   "protocol": { "name": "FILE", "format": "XLSX" },
   "capabilities": {
-    "inboundResults": true,
-    "outboundOrders": false,
-    "connectionTest": true
+    "outboundOrders": false
   },
   "supported_extensions": [".zip"],
   "archive": {
@@ -100,8 +97,7 @@
   "configDefaults": {
     "dataFlow": "RESULTS_ONLY",
     "fileFormat": "XLSX",
-    "filePattern": "*.{zip,ZIP}",
-    "hasHeader": true
+    "filePattern": "*.{zip,ZIP}"
   },
   "connectionFields": [
     { "key": "dataFlow" },

@@ -6,7 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.BooleanNode;
+import com.fasterxml.jackson.databind.node.IntNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 import com.networknt.schema.JsonSchema;
 import com.networknt.schema.JsonSchemaFactory;
 import com.networknt.schema.SpecVersion;
@@ -19,6 +22,8 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 @DisplayName("OGC-1054 established analyzer profile contract")
 class AnalyzerProfileContractTest {
@@ -140,17 +145,49 @@ class AnalyzerProfileContractTest {
     assertTrue(messages.isEmpty(), messages::toString);
   }
 
+  @ParameterizedTest(name = "{0} {1}")
+  @DisplayName("A profile cannot carry a setting nothing acts on")
+  @CsvSource(
+    {
+      "analyzer-profile-astm.json, '', analyzer_name",
+      "analyzer-profile-astm.json, '', msh3_pattern",
+      "analyzer-profile-astm.json, capabilities, inboundResults",
+      "analyzer-profile-astm.json, capabilities, connectionTest",
+      "analyzer-profile-astm.json, configDefaults, aggregationMode",
+      "analyzer-profile-astm.json, configDefaults, aggregationWindowSeconds",
+      "analyzer-profile-astm.json, configDefaults, flagMappings",
+      "analyzer-profile-astm.json, configDefaults, transforms",
+      "analyzer-profile-file.json, configDefaults, hasHeader",
+      "analyzer-profile-file.json, configDefaults, encoding",
+      "analyzer-profile-file.json, configDefaults, sheetIndex"
+    }
+  )
+  void aSettingNothingActsOnIsRefused(String fixtureName, String section, String setting) throws IOException {
+    ObjectNode profile = fixture(fixtureName).deepCopy();
+    assertTrue(PROFILE_SCHEMA.validate(profile).isEmpty(), fixtureName);
+    ObjectNode owner = section.isEmpty() ? profile : profile.withObject(section);
+
+    for (JsonNode value : List.of(
+      TextNode.valueOf("value"),
+      BooleanNode.TRUE,
+      IntNode.valueOf(1),
+      JSON.createObjectNode()
+    )) {
+      owner.set(setting, value);
+      assertFalse(PROFILE_SCHEMA.validate(profile).isEmpty(), setting + " as " + value.getNodeType());
+    }
+  }
+
   @Test
   @DisplayName("FILE profiles retain established metadata identity and column-only defaults")
   void fileProfileMayBeColumnOnly() throws IOException {
     ObjectNode profile = fixture("analyzer-profile-file.json").deepCopy();
-    profile.remove(List.of("analyzer_name", "manufacturer", "model"));
+    profile.remove(List.of("manufacturer", "model"));
     ((ObjectNode) profile.path("profileMeta")).put("manufacturer", "fixture-manufacturer");
     profile.withArray("default_test_mappings").removeAll();
     ((ObjectNode) profile.path("protocol")).put("format", "XML");
     ObjectNode defaults = (ObjectNode) profile.path("configDefaults");
     defaults.put("fileFormat", "XML");
-    defaults.remove("hasHeader");
 
     Set<ValidationMessage> messages = PROFILE_SCHEMA.validate(profile);
     assertTrue(messages.isEmpty(), messages::toString);

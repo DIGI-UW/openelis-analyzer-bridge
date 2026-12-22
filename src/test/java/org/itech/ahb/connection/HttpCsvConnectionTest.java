@@ -84,7 +84,6 @@ class HttpCsvConnectionTest {
     profile.putArray("supported_extensions").add(".csv");
     profile.remove("sheet_detection");
     profile.putArray("result_value_order").add("result").add("interpretation");
-    profile.withObject("capabilities").put("connectionTest", false);
     profile
       .withObject("configDefaults")
       .put("fileFormat", "CSV")

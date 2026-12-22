@@ -625,8 +625,6 @@ class BridgeAnalyzerConnectionRuntimeTest {
     values.put("directory", directory.toString());
     values.put("filePattern", "*.{ods,ODS,xlsx,XLSX,xls,XLS}");
     values.put("fileFormat", "XLSX");
-    values.put("hasHeader", true);
-    values.put("sheetIndex", 0);
     return connection;
   }
 
