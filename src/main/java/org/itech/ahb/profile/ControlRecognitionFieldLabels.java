@@ -37,15 +37,9 @@ final class ControlRecognitionFieldLabels {
     Map.entry("SAC", "Specimen container"),
     Map.entry("NTE", "Notes")
   );
-  private static final Map<String, String> FILE_FIELD_LABELS = Map.ofEntries(
-    Map.entry("SAMPLE_ID", "Specimen ID"),
-    Map.entry("TEST_CODE", "Test code"),
-    Map.entry("RESULT", "Result"),
-    Map.entry("INTERPRETATION", "Interpretation"),
-    Map.entry("QC_TASK", "Control task"),
-    Map.entry("UNITS", "Units"),
-    Map.entry("TEST_DATE", "Test date"),
-    Map.entry("CT_VALUE", "Cycle threshold")
+  private static final Map<String, String> FILE_FIELD_LABELS = Map.of(
+    ControlRecognitionTargets.FILE_CONTROL_TASK,
+    "Control task"
   );
 
   private ControlRecognitionFieldLabels() {}
@@ -85,9 +79,5 @@ final class ControlRecognitionFieldLabels {
       return "Configured HL7 field";
     }
     return label(targetField);
-  }
-
-  static boolean isFileField(String targetField) {
-    return FILE_FIELD_LABELS.containsKey(targetField);
   }
 }

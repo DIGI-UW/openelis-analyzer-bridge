@@ -38,6 +38,13 @@ It yields `RULES` / `NOT_EVALUATED`, no rule evidence, and no matched control.
 This preserves existing unclassified traffic without asserting that an instrument
 never sends controls. Catalog consumers must display that recognition is not
 configured; they must not describe it as evaluated or as confirmed no-controls.
+
+A `FIELD_EQUALS` or `FIELD_CONTAINS` rule names a field the protocol's parser
+compares, and a profile that names any other is refused. A file rule names
+`QC_TASK`, the column mapped to `qcTask`. An ASTM rule names a whole field of
+the order record, such as `O.12`. An HL7 rule names a field, component or
+subcomponent of a segment, such as `MSH.11` or `OBX.3.1`. A control known by
+its specimen ID uses `SPECIMEN_ID_PREFIX` or `SPECIMEN_ID_PATTERN`.
 Absent or malformed rules remain invalid. `NONE` still requires the explicit
 `affirmedNoControlResults: true` affirmation. This is not operational QC. Profiles and
 connections contain no OpenELIS catalog IDs, control lots, Westgard state,

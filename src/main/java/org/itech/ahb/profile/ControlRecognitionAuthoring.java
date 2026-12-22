@@ -32,7 +32,7 @@ public final class ControlRecognitionAuthoring {
         false,
         "Control-result recognition has not been configured.",
         List.of(),
-        List.copyOf(sources.values())
+        offered(sources, protocol)
       );
     }
 
@@ -48,7 +48,7 @@ public final class ControlRecognitionAuthoring {
         true,
         "This analyzer interface transports no control results.",
         List.of(),
-        List.copyOf(sources.values())
+        offered(sources, protocol)
       );
     }
 
@@ -60,7 +60,7 @@ public final class ControlRecognitionAuthoring {
         ? "Control-result recognition is not configured."
         : "Any listed condition identifies a control result.",
       conditions,
-      List.copyOf(sources.values())
+      offered(sources, protocol)
     );
   }
 
@@ -131,7 +131,7 @@ public final class ControlRecognitionAuthoring {
       if (!RULE_KEY.matcher(key).matches() || !usedKeys.add(key)) {
         throw new ProfileCatalogException("Recognition condition keys must be valid and unique");
       }
-      rules.set(key, authoredRule(key, input, sources, existing));
+      rules.set(key, authoredRule(key, input, protocol, sources, existing));
     }
 
     ObjectNode recognition = objectMapper.createObjectNode();
@@ -144,6 +144,7 @@ public final class ControlRecognitionAuthoring {
   private ObjectNode authoredRule(
     String key,
     ConditionInput input,
+    String protocol,
     Map<String, Source> sources,
     Map<String, JsonNode> existing
   ) {
@@ -164,7 +165,7 @@ public final class ControlRecognitionAuthoring {
       }
       case "FIELD_VALUE_EQUALS", "FIELD_VALUE_CONTAINS" -> {
         Source source = sources.get(input.sourceKey());
-        if (source == null) {
+        if (source == null || !ControlRecognitionTargets.compared(protocol, source.targetField())) {
           throw new ProfileCatalogException("Select a valid recognition condition source");
         }
         rule.put("ruleType", "FIELD_VALUE_EQUALS".equals(input.kind()) ? "FIELD_EQUALS" : "FIELD_CONTAINS");
@@ -253,6 +254,15 @@ public final class ControlRecognitionAuthoring {
     return sources;
   }
 
+  /** The sources a new condition may use; one a saved rule names stays out unless it is compared. */
+  private static List<Source> offered(Map<String, Source> sources, String protocol) {
+    return sources
+      .values()
+      .stream()
+      .filter(source -> ControlRecognitionTargets.compared(protocol, source.targetField()))
+      .toList();
+  }
+
   private void addSource(Map<String, Source> sources, String protocol, String targetField) {
     String key = sourceKey(protocol, targetField);
     sources.putIfAbsent(key, new Source(key, ControlRecognitionFieldLabels.label(protocol, targetField), targetField));
@@ -292,7 +302,7 @@ public final class ControlRecognitionAuthoring {
       result.append(Character.toUpperCase(character));
     }
     String target = result.toString();
-    return ControlRecognitionFieldLabels.isFileField(target) ? target : null;
+    return ControlRecognitionTargets.compared("FILE", target) ? target : null;
   }
 
   private static String requireText(String value, String label) {
