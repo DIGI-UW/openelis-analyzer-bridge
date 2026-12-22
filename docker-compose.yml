@@ -6,7 +6,7 @@ x-logging: &local-logging
 
 services:
   openelis-analyzer-bridge:
-    image: ${BRIDGE_IMAGE:-itechuw/openelis-analyzer-bridge@sha256:be1ef9e55263c71d5f85f1e7e88429bacad76f7711c7bd60f69166ec4a37e9d7}
+    image: ${BRIDGE_IMAGE:-itechuw/openelis-analyzer-bridge@sha256:8904e1c719fe66cdbf37470fa9861bfbc79ffdf5248a951b5fc51e82f5234e72}
     restart: unless-stopped
     ports:
       - "${BRIDGE_BIND_ADDRESS:-127.0.0.1}:${BRIDGE_HTTPS_PORT:-8442}:8443"     # HTTPS API endpoint
