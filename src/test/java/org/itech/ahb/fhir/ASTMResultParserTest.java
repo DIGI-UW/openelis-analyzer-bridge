@@ -112,7 +112,7 @@ class ASTMResultParserTest {
             // extraction — the parser only relies on | (field) and ^ (component)
             // which are the same in both delimiter sets.
             ParsedResults parsed = ASTMResultParser.parseRaw(
-                    REAL_GENEXPERT_MESSAGE, ControlResultRecognition.none(), GENEXPERT_RESULTS, TestReadings.astm());
+                    REAL_GENEXPERT_MESSAGE, ControlResultRecognition.none(), GENEXPERT_RESULTS, TestReadings.shipped("cepheid-genexpert-astm"));
 
             assertNotNull(parsed);
             assertEquals("ACC-REAL-001", parsed.accessionNumber(),
@@ -189,7 +189,7 @@ class ASTMResultParserTest {
                     + "R|1|^^^TEST|NEGATIVE^||\r"
                     + "L|1\r";
 
-            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
+            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.shipped("cepheid-genexpert-astm"));
 
             assertNotNull(parsed);
             assertEquals("NEGATIVE", parsed.results().get(0).value());
@@ -204,7 +204,7 @@ class ASTMResultParserTest {
                     + "R|1|^^^TEST|^3.10|mg/dL\r"
                     + "L|1\r";
 
-            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
+            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.shipped("cepheid-genexpert-astm"));
 
             assertNotNull(parsed);
             assertEquals("3.10", parsed.results().get(0).value());
@@ -219,7 +219,7 @@ class ASTMResultParserTest {
                     + "R|1|^^^TEST|POS^^^||\r"
                     + "L|1\r";
 
-            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
+            ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.shipped("cepheid-genexpert-astm"));
 
             assertNotNull(parsed);
             assertEquals("POS", parsed.results().get(0).value());
@@ -438,7 +438,7 @@ class ASTMResultParserTest {
             String msg = "H|\\^&|||Analyzer\r"
                     + "P|1\r"
                     + "O|1|ACC001\r"
-                    + "R|1|^^^TEST|^1520.5|copies/mL\r"
+                    + "R|1|^^^TEST|1520.5|copies/mL\r"
                     + "L|1\r";
 
             ParsedResults parsed = ASTMResultParser.parseRaw(msg, ControlResultRecognition.none(), ALL_RESULTS, TestReadings.astm());
@@ -520,7 +520,7 @@ class ASTMResultParserTest {
         @Test
         @DisplayName("Main Result values cleaned correctly (POS^→POS, NOT DETECTED)")
         void mainResultValuesClean() {
-            ParsedResults parsed = ASTMResultParser.parseRaw(CTNG_MESSAGE, ControlResultRecognition.none(), GENEXPERT_RESULTS, TestReadings.astm());
+            ParsedResults parsed = ASTMResultParser.parseRaw(CTNG_MESSAGE, ControlResultRecognition.none(), GENEXPERT_RESULTS, TestReadings.shipped("cepheid-genexpert-astm"));
 
             assertNotNull(parsed);
             assertEquals("POS", parsed.results().get(0).value());

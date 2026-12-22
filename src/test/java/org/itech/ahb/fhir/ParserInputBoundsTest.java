@@ -53,15 +53,15 @@ class ParserInputBoundsTest {
 
     ParsedResults parsed = assertTimeoutPreemptively(Duration.ofSeconds(3), () -> astm("ACC-1", value));
 
-    assertNull(parsed, "a value with neither a call nor a number where the profile reads them is no result");
+    assertEquals(value, parsed.results().get(0).value());
   }
 
   @Test
   @DisplayName("an ASTM value is numeric only when it is a plain decimal of bounded size")
   void astmNumericValuesAreBounded() {
-    assertTrue(astm("ACC-1", "^7.5").results().get(0).isNumeric());
-    assertFalse(astm("ACC-1", "^1e2147483627").results().get(0).isNumeric());
-    AnalyzerResult belowRange = astm("ACC-1", "^<5").results().get(0);
+    assertTrue(astm("ACC-1", "7.5").results().get(0).isNumeric());
+    assertFalse(astm("ACC-1", "1e2147483627").results().get(0).isNumeric());
+    AnalyzerResult belowRange = astm("ACC-1", "<5").results().get(0);
     assertFalse(belowRange.isNumeric(), "a comparison is a qualitative assertion, not a number");
     assertEquals("<5", belowRange.value());
   }
