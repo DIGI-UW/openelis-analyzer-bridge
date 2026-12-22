@@ -296,8 +296,11 @@ public class ASTMResultParser {
             return null;
         }
         String[] fields = resultRecord.split(Pattern.quote(FIELD_DELIMITER), -1);
-        String call = AstmResultParts.read(parts.call(), fields);
         String number = AstmResultParts.read(parts.number(), fields);
+        // A field the profile names as both the call and the number holds one value: a number, or a word.
+        boolean numberIsTheWholeValue = parts.call() != null && parts.call().equals(parts.number())
+                && NumericValue.boundedDecimal(number, reading) != null;
+        String call = numberIsTheWholeValue ? "" : AstmResultParts.read(parts.call(), fields);
         String range = AstmResultParts.read(parts.range(), fields);
         String flag = AstmResultParts.read(parts.flag(), fields);
         boolean offScale = flag.equals("<") || flag.equals(">");

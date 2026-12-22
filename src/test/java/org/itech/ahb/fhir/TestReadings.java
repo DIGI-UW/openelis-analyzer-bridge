@@ -27,15 +27,6 @@ public final class TestReadings {
     return template("astm");
   }
 
-  /** The ASTM template's reading for an instrument whose value field holds a number alone. */
-  public static ResultReading astmWithANumberAsTheWholeValue() {
-    ObjectNode profile = (ObjectNode) templateProfile("astm");
-    ObjectNode parts = profile.withObject("configDefaults").withObject("extractionOverrides").withObject("resultParts");
-    parts.remove("call");
-    parts.put("number", "R.4");
-    return ResultReading.fromProfile(profile);
-  }
-
   /** How {@code templates/hl7.json} reads a result. */
   public static ResultReading hl7() {
     return template("hl7");

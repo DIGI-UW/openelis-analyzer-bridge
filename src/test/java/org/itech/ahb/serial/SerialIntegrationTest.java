@@ -253,8 +253,7 @@ class SerialIntegrationTest {
             if ("ASTM".equals(protocol)) {
                 entry.setAstmResultRecordSelection(AstmResultRecordSelection.all());
             }
-            entry.setResultReading(
-                "ASTM".equals(protocol) ? TestReadings.astmWithANumberAsTheWholeValue() : TestReadings.hl7());
+            entry.setResultReading("ASTM".equals(protocol) ? TestReadings.astm() : TestReadings.hl7());
             registry.register("connection:serial-it", entry);
             outbox = OutboxTestSupport.create(directory, httpConfig, registry).startDispatcher();
             MessageNormalizer normalizer = outbox.normalizer(new AnalyzerIdentifier(registry), null);

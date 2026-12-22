@@ -179,6 +179,10 @@ component):
 }
 ```
 
+That is the GeneXpert's layout, with a call and a number in two components of R.4. An instrument
+that sends one value in R.4 names it as both: `"call": "R.4", "number": "R.4"`. A value that is a
+number is then the number, and any other value is the call. `templates/astm.json` starts that way.
+
 Under `resultRecordSelection` `ALL` every R record is a result, and a record
 with neither a call, a number nor an off-scale limit is skipped. A record with only an off-scale
 flag and a range (a below-range log line: no value, `<`, `1.60 to 7.00`) is that limit, `<1.60`. A record that names its assay is the main result, so
