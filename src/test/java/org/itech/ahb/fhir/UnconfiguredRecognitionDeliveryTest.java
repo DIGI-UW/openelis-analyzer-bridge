@@ -26,9 +26,10 @@ class UnconfiguredRecognitionDeliveryTest {
         case "ASTM" -> ASTMResultParser.parseRaw(
           "H|\\^&|||TEST\rO|1|QC-UNCONFIGURED\rR|1|^^^WBC|7.5|10*3/uL\rL|1|N\r",
           recognition,
-          AstmResultRecordSelection.all()
+          AstmResultRecordSelection.all(),
+          TestReadings.astm()
         );
-        case "HL7" -> HL7ResultParser.parseRaw(
+        case "HL7" -> TestReadings.parseHl7(
           "MSH|^~\\&|TEST|LAB|OE|LAB|20260925||ORU^R01|1|P|2.3.1\rOBR|1||QC-UNCONFIGURED\rOBX|1|NM|WBC||7.5|10*3/uL\r",
           recognition
         );
@@ -56,7 +57,13 @@ class UnconfiguredRecognitionDeliveryTest {
       "FILE".equals(protocol) ? "FILE" : "TCP",
       FhirBundleBuilder.DeviceInfo.fromSenderToken("127.0.0.1", "TEST"),
       recognition,
-      "sha256:" + "a".repeat(64)
+      "sha256:" + "a".repeat(64),
+      null,
+      switch (protocol) {
+        case "ASTM" -> TestReadings.astm();
+        case "HL7" -> TestReadings.hl7();
+        default -> TestReadings.tabular();
+      }
     );
     String json = FhirBundleBuilder.buildNormalizedBundle(
       parsed.accessionNumber(),

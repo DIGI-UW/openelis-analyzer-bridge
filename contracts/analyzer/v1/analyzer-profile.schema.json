@@ -588,6 +588,7 @@
     "astmResultParts": {
       "type": "object",
       "additionalProperties": false,
+      "required": ["testCode"],
       "description": "Where each part of a result sits in an ASTM record, as R.field or R.field.component; note is the C record field that carries a note or an error, patientId and patientName the P record fields the instrument reports the patient in, and specimenDescriptor the O record field that describes the specimen.",
       "properties": {
         "testCode": { "$ref": "#/$defs/astmResultField" },
@@ -701,9 +702,11 @@
       "allOf": [
         { "$ref": "#/$defs/socketDefaults" },
         {
+          "required": ["extractionOverrides"],
           "properties": {
             "extractionOverrides": {
               "type": "object",
+              "required": ["resultParts"],
               "properties": {
                 "specimenPosition": { "enum": ["PRECEDING", "FOLLOWING_OBX"] },
                 "resultRecordSelection": { "$ref": "#/$defs/hl7ResultRecordSelection" },
@@ -730,7 +733,7 @@
     "astmExtractionOverrides": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["resultRecordSelection"],
+      "required": ["resultRecordSelection", "resultParts"],
       "properties": {
         "resultRecordSelection": {
           "$ref": "#/$defs/astmResultRecordSelection"

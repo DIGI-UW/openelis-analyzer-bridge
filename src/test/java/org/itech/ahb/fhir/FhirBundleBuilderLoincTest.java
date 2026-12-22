@@ -46,7 +46,9 @@ class FhirBundleBuilderLoincTest {
       "TCP",
       DeviceInfo.fromSenderToken("10.20.30.40", "LAB^Hematology^1"),
       ControlResultRecognition.none(),
-      "sha256:" + "0".repeat(64)
+      "sha256:" + "0".repeat(64),
+      null,
+      TestReadings.astm()
     );
 
     String json = FhirBundleBuilder.buildNormalizedBundle(
@@ -90,7 +92,9 @@ class FhirBundleBuilderLoincTest {
         "MLLP",
         DeviceInfo.fromSenderToken("10.20.30.40", "LAB"),
         ControlResultRecognition.none(),
-        "sha256:" + "0".repeat(64)
+        "sha256:" + "0".repeat(64),
+        null,
+        TestReadings.hl7()
       ),
       code -> null,
       DELIVERY_ID
@@ -119,7 +123,9 @@ class FhirBundleBuilderLoincTest {
         "MLLP",
         DeviceInfo.fromSenderToken("10.20.30.40", "LAB"),
         ControlResultRecognition.none(),
-        "sha256:" + "0".repeat(64)
+        "sha256:" + "0".repeat(64),
+        null,
+        TestReadings.hl7()
       ),
       code -> null,
       DELIVERY_ID
@@ -160,7 +166,9 @@ class FhirBundleBuilderLoincTest {
         "TCP",
         DeviceInfo.fromSenderToken("10.20.30.40", "LAB"),
         recognition,
-        "sha256:" + "1".repeat(64)
+        "sha256:" + "1".repeat(64),
+        null,
+        TestReadings.astm()
       ),
       Map.of("WBC", "6690-2")::get,
       DELIVERY_ID
@@ -202,7 +210,9 @@ class FhirBundleBuilderLoincTest {
         "TCP",
         DeviceInfo.fromSenderToken("10.20.30.40", "GENEXPERT^GeneXpert^4.6.0"),
         recognition,
-        "sha256:" + "2".repeat(64)
+        "sha256:" + "2".repeat(64),
+        null,
+        TestReadings.astm()
       ),
       code -> null,
       DELIVERY_ID

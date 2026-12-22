@@ -556,59 +556,6 @@ public class FhirBundleBuilder {
     String profileFingerprint,
     org.itech.ahb.profile.ResultReading reading
   ) {
-    public AnalyzerContext(
-      String connection,
-      String analyzer,
-      String profile,
-      int revision,
-      String protocol,
-      String transport,
-      DeviceInfo device,
-      ControlResultRecognition recognition,
-      String recognitionFingerprint,
-      String profileFingerprint
-    ) {
-      this(
-        connection,
-        analyzer,
-        profile,
-        revision,
-        protocol,
-        transport,
-        device,
-        recognition,
-        recognitionFingerprint,
-        profileFingerprint,
-        null
-      );
-    }
-
-    /** A context whose profile content is not stated; the bundle then names no profile fingerprint. */
-    public AnalyzerContext(
-      String bridgeConnectionId,
-      String clientAnalyzerId,
-      String profileId,
-      int profileRevision,
-      String sourceProtocol,
-      String sourceTransport,
-      DeviceInfo deviceInfo,
-      ControlResultRecognition controlRecognition,
-      String recognitionFingerprint
-    ) {
-      this(
-        bridgeConnectionId,
-        clientAnalyzerId,
-        profileId,
-        profileRevision,
-        sourceProtocol,
-        sourceTransport,
-        deviceInfo,
-        controlRecognition,
-        recognitionFingerprint,
-        null
-      );
-    }
-
     public AnalyzerContext {
       requireNonBlank(bridgeConnectionId, "Bridge connection ID");
       requireNonBlank(clientAnalyzerId, "OpenELIS analyzer ID");
@@ -620,6 +567,7 @@ public class FhirBundleBuilder {
       requireNonBlank(sourceTransport, "Source transport");
       Objects.requireNonNull(deviceInfo, "Device source context is required");
       Objects.requireNonNull(controlRecognition, "Control recognition is required");
+      Objects.requireNonNull(reading, "Result reading is required");
       if (recognitionFingerprint == null || !recognitionFingerprint.matches("^sha256:[0-9a-f]{64}$")) {
         throw new IllegalArgumentException("Recognition fingerprint is required");
       }

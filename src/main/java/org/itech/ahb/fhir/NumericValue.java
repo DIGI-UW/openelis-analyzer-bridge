@@ -19,7 +19,7 @@ final class NumericValue {
 
   static String boundedDecimal(String raw, ResultReading reading) {
     if (raw == null) return null;
-    String canonical = reading == null ? raw : reading.canonicalNumber(raw);
+    String canonical = reading.canonicalNumber(raw);
     return isBoundedDecimal(canonical) ? canonical : null;
   }
 

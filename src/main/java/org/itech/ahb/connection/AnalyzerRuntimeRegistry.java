@@ -595,7 +595,7 @@ public class AnalyzerRuntimeRegistry {
     /**
      * How the pinned profile and the saved connection read a result: where each part of a record
      * sits, which raw values are run failures, the number format and any instrument codes the
-     * connection overrides. Null for a profile read the way it always was.
+     * connection overrides.
      */
     private org.itech.ahb.profile.ResultReading resultReading;
 
@@ -614,7 +614,6 @@ public class AnalyzerRuntimeRegistry {
 
     /** The LOINC of a result already under the profile's code; the table is keyed by the codes the instrument sends. */
     public String getLoincForProfileCode(String profileCode) {
-      if (resultReading == null) return getLoincForCode(profileCode);
       String declared = resultReading.definition(profileCode, "").path("loinc").asText(null);
       if (declared != null) return declared;
       String direct = getLoincForCode(profileCode);

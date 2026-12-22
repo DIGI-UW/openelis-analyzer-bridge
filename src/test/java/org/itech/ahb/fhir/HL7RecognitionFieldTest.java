@@ -29,7 +29,7 @@ class HL7RecognitionFieldTest {
   @ParameterizedTest
   @MethodSource("selectedFields")
   void exposesProfileSelectedFieldsAndComponents(String target, String operand) {
-    var parsed = HL7ResultParser.parse(
+    var parsed = TestReadings.parseHl7(
       List.of(
         "MSH|^~\\&|SENDER^CONTROL|LAB|OE|LAB|20260909||ORU^R01|1|P|2.5.1",
         "PID|1||PATIENT^^^AUTHORITY&CONTROL",
@@ -46,7 +46,7 @@ class HL7RecognitionFieldTest {
 
   @Test
   void observationFieldDoesNotClassifyOtherObservations() {
-    var parsed = HL7ResultParser.parse(
+    var parsed = TestReadings.parseHl7(
       List.of(
         "OBR|1||ACC001|PANEL",
         "OBX|1|NM|FIRST^PATIENT||1|unit",
@@ -62,7 +62,7 @@ class HL7RecognitionFieldTest {
 
   @Test
   void laterOrderDoesNotChangeEarlierObservationRecognition() {
-    var parsed = HL7ResultParser.parse(
+    var parsed = TestReadings.parseHl7(
       List.of("OBR|1||ACC001|CONTROL", "OBX|1|NM|FIRST||1|unit", "OBR|2||ACC001|PATIENT", "OBX|1|NM|SECOND||2|unit"),
       TestControlRecognitions.rule("FIELD_EQUALS", "OBR.4", "CONTROL")
     );
@@ -73,7 +73,7 @@ class HL7RecognitionFieldTest {
 
   @Test
   void actualFieldCanRecognizeControlWithoutAnAccession() {
-    var parsed = HL7ResultParser.parse(
+    var parsed = TestReadings.parseHl7(
       List.of("OBX|1|NM|TEST^CONTROL||1|unit"),
       TestControlRecognitions.rule("FIELD_EQUALS", "OBX.3.2", "CONTROL")
     );
@@ -85,7 +85,7 @@ class HL7RecognitionFieldTest {
 
   @Test
   void usesMessageDeclaredDelimitersForRecognitionAndResultParsing() {
-    var parsed = HL7ResultParser.parse(
+    var parsed = TestReadings.parseHl7(
       List.of(
         "MSH#$!?@#SENDER#LAB#OE#LAB#20260909##ORU$R01#1#P#2.5.1",
         "PID#1##PATIENT$$$AUTHORITY@CONTROL",
@@ -105,7 +105,7 @@ class HL7RecognitionFieldTest {
 
   @Test
   void aShorterRepeatedSegmentDoesNotRetainOldTrailingFields() {
-    var parsed = HL7ResultParser.parse(
+    var parsed = TestReadings.parseHl7(
       List.of("OBR|1||ACC001|CONTROL", "OBX|1|NM|FIRST||1|unit", "OBR|2||ACC001", "OBX|1|NM|SECOND||2|unit"),
       TestControlRecognitions.rule("FIELD_EQUALS", "OBR.4", "CONTROL")
     );
@@ -116,7 +116,7 @@ class HL7RecognitionFieldTest {
 
   @Test
   void componentReferenceDoesNotFlattenRepetitionsIntoControlEvidence() {
-    var parsed = HL7ResultParser.parse(
+    var parsed = TestReadings.parseHl7(
       List.of("OBX|1|NM|TEST^PATIENT~TEST^CONTROL||1|unit"),
       TestControlRecognitions.rule("FIELD_EQUALS", "OBX.3.2", "CONTROL")
     );

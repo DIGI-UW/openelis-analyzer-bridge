@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.itech.ahb.config.properties.HTTPForwardServerConfigurationProperties;
 import org.itech.ahb.connection.AnalyzerRuntimeRegistry;
 import org.itech.ahb.connection.AnalyzerRuntimeRegistry.AnalyzerEntry;
+import org.itech.ahb.fhir.TestReadings;
 import org.itech.ahb.profile.ControlRecognitionRule;
 import org.itech.ahb.profile.ControlResultRecognition;
 import org.itech.ahb.profile.ResultReading;
@@ -67,6 +68,7 @@ class FileMessageHandlerReplayTest {
     entry.setProfileRevision(1);
     entry.setProfileFingerprint("sha256:" + "2".repeat(64));
     entry.setExpectedProtocol("FILE");
+    entry.setResultReading(TestReadings.tabular());
     entry.setColumnMappings(Map.of("Sample", "sampleId", "Test", "testCode", "Result", "result"));
     entry.setDelimiter(",");
     entry.setTabularResultValueSelection(TabularResultValueSelection.resultOnly());
@@ -195,7 +197,7 @@ class FileMessageHandlerReplayTest {
     outbox.dispatcher.dispatchDue();
 
     // The replay renders from the receipt alone: the live connection no longer translates.
-    entry.setResultReading(null);
+    entry.setResultReading(TestReadings.tabular());
     entry.setCodeToLoinc(Map.of());
     Files.delete(file);
     reopen();

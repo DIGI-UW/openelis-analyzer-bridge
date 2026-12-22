@@ -155,10 +155,7 @@ public final class FileResultRenderer {
     );
     ResultReading reading = analyzerEntry.getResultReading();
     return FhirBundleBuilder.buildNormalizedBundle(
-      parsed
-        .underProfileCodes(reading)
-        .withFileSampleFlags(reading == null ? null : reading.sampleFlags())
-        .withTabularReading(reading),
+      parsed.underProfileCodes(reading).withFileSampleFlags(reading.sampleFlags()).withTabularReading(reading),
       context,
       analyzerEntry::getLoincForProfileCode,
       FileDeliveryIdentity.forAccession(analyzerEntry.getBridgeConnectionId(), contentHash, parsed.accessionNumber()),

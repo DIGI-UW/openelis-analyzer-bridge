@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.itech.ahb.config.properties.HTTPForwardServerConfigurationProperties;
 import org.itech.ahb.connectivity.ConnectionProbeExecutor;
 import org.itech.ahb.controller.AnalyzerInputController;
+import org.itech.ahb.fhir.TestReadings;
 import org.itech.ahb.file.FileWatcher;
 import org.itech.ahb.normalizer.AnalyzerIdentifier;
 import org.itech.ahb.normalizer.MessageNormalizer;
@@ -519,7 +520,7 @@ class HttpCsvConnectionTest {
     candidate.withObject("configDefaults").put("transport", "HTTP").remove("port");
     if (protocol.equals("HL7")) {
       candidate.putObject("protocol").put("name", "HL7").put("version", "2.5.1");
-      candidate.withObject("configDefaults").remove("extractionOverrides");
+      TestReadings.declareHl7Parts(candidate);
       // Synthetic fixture rule only; this is not evidence about a Madagascar instrument's QC behavior.
       candidate
         .putObject("controlResultRecognition")

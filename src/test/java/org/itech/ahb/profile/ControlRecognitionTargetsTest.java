@@ -20,6 +20,7 @@ import org.itech.ahb.fhir.ASTMResultParser;
 import org.itech.ahb.fhir.FhirBundleBuilder.AnalyzerResult;
 import org.itech.ahb.fhir.FileResultParser;
 import org.itech.ahb.fhir.HL7ResultParser;
+import org.itech.ahb.fhir.TestReadings;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -199,7 +200,8 @@ class ControlRecognitionTargetsTest {
     return ASTMResultParser.parse(
       message,
       ControlResultRecognition.fromProfile(profile.path("controlResultRecognition")),
-      AstmResultRecordSelection.all()
+      AstmResultRecordSelection.all(),
+      TestReadings.astm()
     );
   }
 
@@ -213,7 +215,7 @@ class ControlRecognitionTargetsTest {
       )
     );
     place(message, target, value, target.startsWith("MSH.") ? 1 : 0);
-    return HL7ResultParser.parse(
+    return TestReadings.parseHl7(
       message,
       ControlResultRecognition.fromProfile(profile.path("controlResultRecognition"))
     );

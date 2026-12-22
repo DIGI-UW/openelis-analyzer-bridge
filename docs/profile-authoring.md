@@ -162,8 +162,11 @@ it is delivered. A row with no result value, such as an unused well, sends nothi
 
 ## Where each part of a result sits
 
-`configDefaults.extractionOverrides.resultParts` gives the field that holds each part. ASTM names
-fields as `R.3.4` (record, field, component):
+Every ASTM and HL7 profile declares `configDefaults.extractionOverrides.resultParts`, which gives
+the field that holds each part. The Bridge refuses a profile of either protocol without it. An ASTM
+profile must say where `testCode` sits, an HL7 profile where `testCode` and `value` sit; every other
+part is declared when the instrument sends it. ASTM names fields as `R.3.4` (record, field,
+component):
 
 ```json
 "resultParts": {
@@ -176,7 +179,7 @@ fields as `R.3.4` (record, field, component):
 }
 ```
 
-With result parts, `resultRecordSelection` is `ALL`: every R record is a result, and a record
+Under `resultRecordSelection` `ALL` every R record is a result, and a record
 with neither a call, a number nor an off-scale limit is skipped. A record with only an off-scale
 flag and a range (a below-range log line: no value, `<`, `1.60 to 7.00`) is that limit, `<1.60`. A record that names its assay is the main result, so
 its analyte field is read as a result name and not as a sub-identity.
@@ -217,8 +220,6 @@ field (`H~A`) is a flag. An HL7 `resultRecordSelection` is `ALL`, or `EXCLUDE` w
 `targetField` and the `values` that mark an OBX as something other than a result, such as an
 instrument's settings, histogram images or discriminators. Everything else is a result, so a code
 the profile does not declare still reaches OpenELIS, which holds it for review.
-
-A profile without `resultParts` is read as before.
 
 ## Warnings about the sample
 

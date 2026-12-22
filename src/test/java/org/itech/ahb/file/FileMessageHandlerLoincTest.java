@@ -13,6 +13,7 @@ import org.hl7.fhir.r4.model.Observation;
 import org.itech.ahb.connection.AnalyzerRuntimeRegistry.AnalyzerEntry;
 import org.itech.ahb.fhir.FhirBundleBuilder.AnalyzerResult;
 import org.itech.ahb.fhir.HL7ResultParser.ParsedResults;
+import org.itech.ahb.fhir.TestReadings;
 import org.itech.ahb.profile.ControlResultRecognition;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -103,6 +104,7 @@ class FileMessageHandlerLoincTest {
     entry.setControlResultRecognition(ControlResultRecognition.none());
     entry.setRecognitionFingerprint("sha256:" + "0".repeat(64));
     entry.setCodeToLoinc(Map.of("DENV", "7855-0"));
+    entry.setResultReading(TestReadings.tabular());
     ParsedResults parsed = new ParsedResults(
       "DEV01260000000000008",
       List.of(AnalyzerResult.numeric("DENV", "DENV", "5000", ""))

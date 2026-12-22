@@ -28,7 +28,10 @@ class ReceiptInterpretationTest {
     analyzer.setExpectedProtocol("ASTM");
     analyzer.setInboundTransport("TCP/IP");
     var profile = new ObjectMapper()
-      .readTree("{\"protocol\":{\"name\":\"ASTM\"},\"configDefaults\":{\"numberFormat\":\",\"}}");
+      .readTree(
+        "{\"protocol\":{\"name\":\"ASTM\"},\"configDefaults\":{\"numberFormat\":\",\"," +
+        "\"extractionOverrides\":{\"resultParts\":{\"testCode\":\"R.3.4\"}}}}"
+      );
     analyzer.setResultReading(ResultReading.fromProfile(profile));
     registry.register("host", analyzer);
     var envelope = MessageEnvelope.builder()
@@ -60,7 +63,13 @@ class ReceiptInterpretationTest {
         .id();
     }
     analyzer.setResultReading(
-      ResultReading.fromProfile(new ObjectMapper().readTree("{\"protocol\":{\"name\":\"ASTM\"}}"))
+      ResultReading.fromProfile(
+        new ObjectMapper()
+          .readTree(
+            "{\"protocol\":{\"name\":\"ASTM\"}," +
+            "\"configDefaults\":{\"extractionOverrides\":{\"resultParts\":{\"testCode\":\"R.3.4\"}}}}"
+          )
+      )
     );
     try (var store = new SqliteOutboxStore(db)) {
       store.recoverInterrupted(Instant.now());

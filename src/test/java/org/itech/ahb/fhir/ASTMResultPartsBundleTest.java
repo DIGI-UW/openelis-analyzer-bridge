@@ -263,26 +263,6 @@ class ASTMResultPartsBundleTest {
     assertThat(specimen.getType().getText()).isEqualTo("ORH");
   }
 
-  @Test
-  void aProfileWithNoPartsBuildsTheBundleItAlwaysDid() {
-    ParsedResults legacy = new ParsedResults(
-      "ACC-9",
-      List.of(FhirBundleBuilder.AnalyzerResult.numeric("WBC", "White Blood Cell", "7.5", "10*3/uL"))
-    );
-
-    Bundle bundle = FHIR.newJsonParser()
-      .parseResource(
-        Bundle.class,
-        FhirBundleBuilder.buildNormalizedBundle(legacy, context(), code -> null, "astm-v1:" + "a".repeat(64))
-      );
-
-    Observation observation = observation(bundle, "WBC", "");
-    assertThat(observation.getValueQuantity().getValue()).isEqualByComparingTo(new BigDecimal("7.5"));
-    assertThat(observation.getInterpretation()).isEmpty();
-    assertThat(observation.hasMethod()).isFalse();
-    assertThat(observation.getExtensionByUrl(SUB_ID)).isNull();
-  }
-
   private static Bundle bundle(String message) {
     return bundle(message, reading);
   }
@@ -316,10 +296,6 @@ class ASTMResultPartsBundleTest {
     } catch (java.io.IOException e) {
       throw new IllegalStateException(e);
     }
-  }
-
-  private static AnalyzerContext context() {
-    return context(null);
   }
 
   private static AnalyzerContext context(ResultReading reading) {
