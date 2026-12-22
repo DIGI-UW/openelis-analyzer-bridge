@@ -19,7 +19,7 @@
     },
     "issues": {
       "type": "array",
-      "description": "Profile files and drafts the Bridge set aside when it loaded, and why. Every other profile is served.",
+      "description": "Profile files and drafts the Bridge set aside when it loaded, and why. A profile whose newest revision was set aside is left out of profiles, because the revision before it may be the one it deactivated or replaced. Every other profile is served.",
       "items": {
         "type": "object",
         "additionalProperties": false,

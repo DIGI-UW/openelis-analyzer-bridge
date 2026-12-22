@@ -356,6 +356,69 @@ class AnalyzerProfileCatalogTest {
   }
 
   @Test
+  void aDeactivationThatNoLongerLoadsLeavesTheTypeUnavailableInsteadOfActiveAgain() throws Exception {
+    catalog.deactivate("genexpert-astm", "profile-deactivator");
+    rejectOnNextLoad("genexpert-astm", 2);
+    String unrelated = publishedFixture("analyzer-profile-file.json").path("profileMeta").path("id").asText();
+
+    AnalyzerProfileCatalog loaded = reloaded();
+
+    assertThat(latestIds(loaded)).containsExactly(unrelated);
+    assertThatThrownBy(() -> loaded.requireLatest("genexpert-astm"))
+      .isInstanceOf(ProfileCatalogException.class)
+      .hasMessageContaining("genexpert-astm revision 2 could not be loaded");
+    assertThatThrownBy(() -> loaded.duplicateDraft("genexpert-astm", 1, "Site GeneXpert Profile", "profile-duplicator"))
+      .isInstanceOf(ProfileCatalogException.class)
+      .hasMessageContaining("revision 2 could not be loaded");
+    assertThat(loaded.require("genexpert-astm", 1).profile().path("catalog").path("status").asText()).isEqualTo(
+      "ACTIVE"
+    );
+    assertThat(loaded.issues())
+      .extracting(AnalyzerProfileCatalog.CatalogIssue::reason)
+      .anyMatch(
+        reason ->
+          reason.contains("genexpert-astm revision 2 could not be loaded") &&
+          reason.contains("revision 1 is not served in its place")
+      );
+  }
+
+  @Test
+  void anUpdateThatNoLongerLoadsIsNotReplacedByTheRevisionBeforeIt() throws Exception {
+    String profileId = publishedSiteProfile("Site GeneXpert Profile");
+    catalog.publishDraft(catalog.updateSharedDraft(profileId, 1, "profile-editor").draftId(), "profile-publisher");
+    rejectOnNextLoad(profileId, 2);
+
+    AnalyzerProfileCatalog loaded = reloaded();
+
+    assertThat(latestIds(loaded)).doesNotContain(profileId).contains("genexpert-astm");
+    assertThatThrownBy(() -> loaded.updateSharedDraft(profileId, 1, "profile-editor"))
+      .isInstanceOf(ProfileCatalogException.class)
+      .hasMessageContaining(profileId + " revision 2 could not be loaded");
+    assertThatThrownBy(() -> loaded.deactivate(profileId, "profile-deactivator"))
+      .isInstanceOf(ProfileCatalogException.class)
+      .hasMessageContaining("revision 2 could not be loaded");
+    assertThatThrownBy(() -> loaded.createDraft("Site GeneXpert Profile", "profile-creator"))
+      .isInstanceOf(ProfileCatalogException.class)
+      .hasMessageContaining("displayName already exists");
+    assertThat(loaded.history(profileId))
+      .extracting(revision -> revision.profile().path("catalog").path("revision").asInt())
+      .containsExactly(1);
+  }
+
+  @Test
+  void anEarlierRevisionThatNoLongerLoadsDoesNotHoldTheTypeItsNewestRevisionServes() throws Exception {
+    String profileId = publishedSiteProfile("Site GeneXpert Profile");
+    catalog.publishDraft(catalog.updateSharedDraft(profileId, 1, "profile-editor").draftId(), "profile-publisher");
+    rejectOnNextLoad(profileId, 1);
+
+    AnalyzerProfileCatalog loaded = reloaded();
+
+    assertThat(latestIds(loaded)).contains(profileId);
+    assertThat(loaded.requireLatest(profileId).profile().path("catalog").path("revision").asInt()).isEqualTo(2);
+    assertThat(loaded.catalogFingerprint()).isEqualTo(catalog.catalogFingerprint());
+  }
+
+  @Test
   void incompleteOrClientCatalogAuthoredDraftCannotPublishAndRemainsEditable() throws Exception {
     var draft = catalog.createDraft("Incomplete Site Profile", "profile-creator");
 
@@ -532,6 +595,41 @@ class AnalyzerProfileCatalogTest {
 
       assertThat(source).doesNotContain("PortableProfile").doesNotContain("portable-profile.schema.json");
     }
+  }
+
+  private String publishedSiteProfile(String displayName) {
+    var duplicate = catalog.duplicateDraft("genexpert-astm", 1, displayName, "profile-duplicator");
+    return catalog
+      .publishDraft(duplicate.draftId(), "profile-publisher")
+      .profile()
+      .path("profileMeta")
+      .path("id")
+      .asText();
+  }
+
+  /** Leaves a stored revision as a later Bridge would find one its contract no longer accepts. */
+  private void rejectOnNextLoad(String profileId, int revision) throws Exception {
+    Path stored = catalogDirectory.resolve(profileId).resolve(revision + ".json");
+    ObjectNode envelope = (ObjectNode) objectMapper.readTree(stored.toFile());
+    ((ObjectNode) envelope.path("profile")).put("settingThisBridgeDoesNotKnow", true);
+    objectMapper.writeValue(stored.toFile(), envelope);
+  }
+
+  private AnalyzerProfileCatalog reloaded() {
+    return new AnalyzerProfileCatalog(
+      catalogDirectory,
+      shippedProfiles,
+      objectMapper,
+      Clock.fixed(NOW, ZoneOffset.UTC)
+    );
+  }
+
+  private static List<String> latestIds(AnalyzerProfileCatalog loaded) {
+    return loaded
+      .latest()
+      .stream()
+      .map(revision -> revision.profile().path("profileMeta").path("id").asText())
+      .toList();
   }
 
   private ObjectNode publishedFixture(String filename) throws Exception {
