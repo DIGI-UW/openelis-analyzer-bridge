@@ -142,6 +142,22 @@ class AnalyzerProfileCatalogTest {
   }
 
   @Test
+  void aSavedDraftNamesEachSettingStillMissing() throws Exception {
+    var draft = catalog.createDraft("Site Bench", "profile-creator");
+    String profileId = draft.profile().path("profileMeta").path("id").asText();
+    ObjectNode incomplete = authoredFixture("analyzer-profile-astm.json", profileId, "Site Bench");
+    incomplete.remove(List.of("identifier_pattern", "transport", "transport_config"));
+    ((ObjectNode) incomplete.path("protocol")).remove("lowerLayerVersion");
+
+    assertThat(catalog.updateDraft(draft.draftId(), incomplete, "profile-editor").validationIssues()).containsExactly(
+      "Missing setting: identifier_pattern.",
+      "Missing setting: protocol.lowerLayerVersion.",
+      "Missing setting: transport.",
+      "Missing setting: transport_config."
+    );
+  }
+
+  @Test
   void duplicateCreatesAnIndependentDraftWithLineageAndUnchangedProfileData() throws Exception {
     ObjectNode source = catalog.require("genexpert-astm", 1).profile();
 

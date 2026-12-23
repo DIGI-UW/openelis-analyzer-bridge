@@ -36,11 +36,9 @@
       ]
     },
     "protocol": {
-      "oneOf": [
-        { "$ref": "#/$defs/astmProtocol" },
-        { "$ref": "#/$defs/hl7Protocol" },
-        { "$ref": "#/$defs/fileProtocol" }
-      ]
+      "type": "object",
+      "required": ["name"],
+      "properties": { "name": { "enum": ["ASTM", "HL7", "FILE"] } }
     },
     "identifier_pattern": { "$ref": "#/$defs/nonBlank" },
     "transport": {
@@ -182,6 +180,7 @@
           "default_test_mappings"
         ],
         "properties": {
+          "protocol": { "$ref": "#/$defs/astmProtocol" },
           "default_test_mappings": {
             "type": "array",
             "items": { "$ref": "#/$defs/testMapping" }
@@ -213,6 +212,7 @@
           "default_test_mappings"
         ],
         "properties": {
+          "protocol": { "$ref": "#/$defs/hl7Protocol" },
           "default_test_mappings": {
             "type": "array",
             "items": { "$ref": "#/$defs/testMapping" }
@@ -237,6 +237,7 @@
       "then": {
         "required": ["supported_extensions", "column_mapping"],
         "properties": {
+          "protocol": { "$ref": "#/$defs/fileProtocol" },
           "configDefaults": { "$ref": "#/$defs/fileDefaults" },
           "controlResultRecognition": {
             "$ref": "#/$defs/fileControlResultRecognition"
