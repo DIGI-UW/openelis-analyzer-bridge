@@ -7,27 +7,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Exposes a single {@link SqliteFileStateStore} bean shared by the file
- * pipeline (FileWatcher) and the routing pipeline (HttpForwardingRouter).
- * <p>
- * Lives in the same package as {@link FileConfig} so the state-store path is
- * sourced from {@code bridge.file.state-store-path}. A single WAL-mode SQLite
- * database holds both the per-file {@code file_state} rows and the
- * {@code rejected_bundles} rows for forward-failure diagnostics, so the
- * bridge has exactly one durable store to back up / recover.
- * </p>
- * <p>
- * Guarded by {@code bridge.file.enabled}. The bean is created:
- * <ul>
- *   <li>when the property is explicitly {@code true}, and</li>
- *   <li>when the property is missing (default) — {@code matchIfMissing = true}
- *       keeps the bridge rejection-aware out of the box.</li>
- * </ul>
- * When the property is explicitly {@code false}, the bean is NOT created,
- * which disables both the file-ingestion pipeline AND rejection tracking.
- * Deployments that want rejection tracking without the file watcher must
- * leave {@code bridge.file.enabled} unset or {@code true}.
- * </p>
+ * The {@link SqliteFileStateStore} the file watcher keeps its per-file rows in, at
+ * {@code bridge.file.state-store-path}. Absent when {@code bridge.file.enabled} is false.
  */
 @Configuration
 @ConditionalOnProperty(prefix = "bridge.file", name = "enabled", havingValue = "true", matchIfMissing = true)

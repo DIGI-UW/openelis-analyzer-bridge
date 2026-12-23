@@ -54,9 +54,6 @@ public class SecurityConfig {
 
   private static final String DEFAULT_PASSWORD = "changeme";
 
-  @Value("${bridge.security.enabled:true}")
-  private boolean securityEnabled;
-
   @Value("${bridge.security.username:bridge}")
   private String username;
 
@@ -71,12 +68,6 @@ public class SecurityConfig {
 
   @PostConstruct
   void failFastOnUnsafeSettings() {
-    if (!securityEnabled) {
-      throw new IllegalStateException(
-        "bridge.security.enabled=false is no longer supported: every HTTP endpoint except health, pairing " +
-        "and analyzer input requires authentication. Remove the setting."
-      );
-    }
     if (password == null || password.isBlank()) {
       log.info("No bridge.security.password is set: only the paired OpenELIS certificate authenticates");
       return;

@@ -44,16 +44,6 @@ class SecurityConfigStartupTest {
   }
 
   @Test
-  void refusesToStartWithAuthenticationDisabled() {
-    runner
-      .withPropertyValues(passwordSetting, "bridge.security.enabled=false")
-      .run(context -> {
-        assertThat(context).hasFailed();
-        assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("bridge.security.enabled=false");
-      });
-  }
-
-  @Test
   void startsWithoutAPasswordBecausePairingAuthenticates() {
     runner.run(context -> assertThat(context).hasNotFailed());
     runner.withPropertyValues("bridge.security.password=").run(context -> assertThat(context).hasNotFailed());

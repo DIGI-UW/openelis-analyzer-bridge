@@ -12,12 +12,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Renders registered analyzer traffic into the versioned OpenELIS result contract and hands it to
- * the delivery outbox.
- *
- * <p>Despite the name this class no longer forwards anything itself. It used to POST on the
- * receiving thread and retry three times over about three seconds, after which the message was gone;
- * a DNS failure that brief was enough to lose results in production. Delivery now belongs to
- * {@link OutboxDispatcher}, which works from durable rows and can keep trying across restarts.
+ * the delivery outbox. It sends nothing itself: {@link OutboxDispatcher} delivers from the durable
+ * rows and keeps trying across restarts.
  *
  * @see MessageRouter
  * @see org.itech.ahb.normalizer.MessageEnvelope

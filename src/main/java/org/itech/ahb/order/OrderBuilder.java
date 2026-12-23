@@ -4,10 +4,9 @@ import java.util.List;
 
 /**
  * Builds analyzer-protocol order messages (ASTM LIS2-A2 records, HL7 v2 ORM^O01)
- * from analyzer test codes. This is the order-construction that used to live in
- * OE2 — moved into the bridge so OE2 stays analyzer-agnostic (OE2 sends LOINC;
- * {@code OutboundOrderController} translates LOINC→code via the registry, then
- * this builds the wire message the analyzer speaks).
+ * from analyzer test codes. OpenELIS sends LOINC; {@code OutboundOrderController}
+ * translates it to the analyzer's code through the registry, and this builds the
+ * wire message the analyzer speaks.
  *
  * <p>Codes passed here are already the analyzer's own test codes. The accession
  * is placed where the analyzer (and our mock) echoes it back on the result for

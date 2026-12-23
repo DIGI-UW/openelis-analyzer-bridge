@@ -3,7 +3,7 @@ package org.itech.ahb.connection;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-/** Deployment fallbacks used only when a pinned profile has no outbound destination port. */
+/** The destination port for a connection and profile that name none. */
 @Data
 @ConfigurationProperties(prefix = "bridge.outbound-defaults")
 public class AnalyzerOutboundDefaults {

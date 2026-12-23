@@ -169,8 +169,6 @@ Runtime configuration is read from `configuration.yml` (mounted into container a
 | `org.itech.ahb.forward-http-server.max-response-bytes` | Largest OpenELIS answer read; a larger one fails the attempt | 1048576 |
 | `org.itech.ahb.forward-http-server.connect-timeout-seconds` | HTTP connect timeout | 30 |
 | `org.itech.ahb.forward-http-server.read-timeout-seconds` | HTTP read timeout | 30 |
-| `org.itech.ahb.forward-http-server.max-attempts` | Deprecated. Retry scheduling moved to `bridge.outbox.retry.*` when delivery became durable; this property is still bound but unused | 3 |
-| `org.itech.ahb.forward-http-server.backoff-ms` | Deprecated, as above | 1000 |
 | **Delivery Outbox** | | |
 | `bridge.outbox.db-path` | Durable store holding received results until OpenELIS accepts them. This is the only copy of a result between receipt and delivery, so it must be on a persistent volume; the bridge logs a warning at startup when it is in the temporary directory | `/data/openelis-analyzer-bridge/outbox.db` in the Docker image; JVM temporary directory otherwise |
 | `bridge.outbox.poll-interval` | Dispatcher idle wait. The receive path wakes it directly, so this is a safety net rather than the normal path to delivery | 1s |
@@ -209,8 +207,6 @@ Runtime configuration is read from `configuration.yml` (mounted into container a
 | `bridge.profile-catalog.shipped-pattern` | The shipped profile set: the image's profiles, or a distro's complete folder such as `file:/app/analyzer-profiles/**/*.json`, which replaces them (`BRIDGE_PROFILE_CATALOG_SHIPPED_PATTERN`; see [A distro's profile set](#a-distros-profile-set)) | `classpath*:/analyzer-profiles/**/*.json` |
 | **Connection Catalog** | | |
 | `bridge.connection-catalog.directory` | Durable analyzer connection store | `/data/openelis-analyzer-bridge/connections` |
-| **Connectivity** | | |
-| `bridge.connectivity.advertised-host` | Reserved; currently unused by connection activation and receiver probes | Optional; setting it has no runtime effect |
 | **Security** | | |
 | `bridge.pairing.code` | One-time code OpenELIS pairs with (`BRIDGE_PAIRING_CODE`); without one, a generated code is logged | Generated |
 | `bridge.identity.directory` | Generated key pair and pairing record (`BRIDGE_IDENTITY_DIRECTORY`) | `/data/openelis-analyzer-bridge/identity` |
@@ -408,20 +404,12 @@ handshake. A healthy inbound listener cannot make a failed outbound probe pass.
 
 The destination port is always optional in setup. Resolution order is:
 
-1. Explicit `outboundPort` override; historical CLIENT `port` values remain valid
-   remote overrides when the connection has no explicit default-selection mode.
-2. The pinned profile's `transport_config[transport].default_port`. Older CLIENT
-   profiles may also supply a remote `configDefaults.port`.
+1. The connection's own port: `outboundPort` when the profile declares that
+   field, or `port` on a CLIENT connection.
+2. The pinned profile's `transport_config[transport].default_port`.
 3. `bridge.outbound-defaults.astm-port` (12001) or
-   `bridge.outbound-defaults.hl7-port` (2575), configurable deployment fallbacks.
-   These defaults do not establish an instrument's actual listening port.
-
-A profile can declare `outboundPortMode` as an optional SELECT field, with
-`DEFAULT` and `OVERRIDE` choices, and default it to `DEFAULT` in `configDefaults`.
-An optional NUMBER field `outboundPort` can depend on `outboundPortMode=OVERRIDE`.
-Selecting `DEFAULT` ignores a previously saved numeric override, so an editor
-that omits hidden fields can reset the destination without clearing unrelated
-configuration. With no saved override, a blank field uses the fallback chain.
+   `bridge.outbound-defaults.hl7-port` (2575). These defaults do not establish an
+   instrument's actual listening port.
 After saving an override, choose `DEFAULT` to stop using it; clearing the numeric
 field alone is omitted by the current editor and does not clear saved values. Published revisions and
 existing connection pins are not rewritten; changed profile descriptors require
@@ -604,7 +592,7 @@ that has not been paired, so an OpenELIS that still uses a password is not cut
 off by an upgrade. The first pairing ends password access. Leave the password
 empty to rely on pairing alone; a blank password is never a credential. The
 shipped default `changeme` stops startup unless `spring.profiles.active` includes
-`dev` or `test`, and `bridge.security.enabled=false` stops startup too.
+`dev` or `test`.
 Pre-encoded passwords in Spring's delegating form (`{bcrypt}$2a$10$...`) are
 stored as-is; plaintext is BCrypt-encoded once at startup.
 

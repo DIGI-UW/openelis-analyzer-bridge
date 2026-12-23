@@ -687,14 +687,8 @@
       "required": ["connectionRole"],
       "properties": {
         "dataFlow": { "enum": ["RESULTS_ONLY", "TWO_WAY"] },
-        "outboundPortMode": { "enum": ["DEFAULT", "OVERRIDE"] },
         "connectionRole": { "enum": ["SERVER", "CLIENT"] },
         "transport": { "enum": ["RS-232", "TCP/IP", "MLLP", "HTTP"] },
-        "port": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 65535
-        },
         "extractionOverrides": { "type": "object" },
         "numberFormat": { "$ref": "#/$defs/numberFormat" }
       }

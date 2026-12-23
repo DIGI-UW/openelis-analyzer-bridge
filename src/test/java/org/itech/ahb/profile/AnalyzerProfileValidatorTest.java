@@ -246,6 +246,20 @@ class AnalyzerProfileValidatorTest {
   }
 
   @Test
+  void aProfileNamesItsOutboundPortUnderItsTransport() throws Exception {
+    ObjectNode profile = astmProfile();
+    profile.withObject("transport_config").withObject("TCP/IP").put("default_port", 6001);
+    assertThat(validator.validationIssues(profile)).isEmpty();
+
+    profile.withObject("configDefaults").put("port", 6001);
+    assertThat(validator.validationIssues(profile)).anyMatch(issue -> issue.contains("'port'"));
+
+    profile = astmProfile();
+    profile.withObject("configDefaults").put("outboundPortMode", "DEFAULT");
+    assertThat(validator.validationIssues(profile)).anyMatch(issue -> issue.contains("'outboundPortMode'"));
+  }
+
+  @Test
   void requiresCompleteSerialRuntimeSettings() throws Exception {
     ObjectNode profile = astmProfile();
     profile.withObject("transport_config").withObject("RS-232").remove("data_bits");

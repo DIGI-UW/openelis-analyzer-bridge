@@ -44,30 +44,20 @@ public final class AnalyzerOutboundEndpoint {
     return host.isEmpty() ? null : host;
   }
 
+  /** The connection's own port, else the profile's for the transport, else this Bridge's default. */
   public ResolvedPort resolvePort(JsonNode profile, JsonNode values) {
-    String mode = values.path("outboundPortMode").asText("");
-    if (!mode.isEmpty() && !"DEFAULT".equals(mode) && !"OVERRIDE".equals(mode)) {
-      throw new AnalyzerConnectionException("outboundPortMode must be DEFAULT or OVERRIDE");
-    }
-    if (!"DEFAULT".equals(mode)) {
-      if (values.has("outboundPort")) return resolved(values.path("outboundPort"), "Connection override");
-      // Historical SERVER port values were inbound listener settings. They are never destinations.
-      if ("CLIENT".equals(values.path("connectionRole").asText()) && values.has("port")) {
-        return resolved(values.path("port"), "Connection override");
-      }
+    if (values.has("outboundPort")) return resolved(values.path("outboundPort"), "Connection override");
+    // A CLIENT connection's port is the analyzer's; a SERVER connection has none of its own.
+    if ("CLIENT".equals(values.path("connectionRole").asText()) && values.has("port")) {
+      return resolved(values.path("port"), "Connection override");
     }
     JsonNode transport = profile.path("transport_config").path(values.path("transport").asText());
     if (transport.has("default_port")) return resolved(transport.path("default_port"), "Profile default");
-    // In older CLIENT-only defaults, port already represented the remote endpoint.
-    JsonNode profileDefaults = profile.path("configDefaults");
-    if ("CLIENT".equals(profileDefaults.path("connectionRole").asText()) && profileDefaults.has("port")) {
-      return resolved(profileDefaults.path("port"), "Profile default");
-    }
     int port =
       switch (profile.path("protocol").path("name").asText()) {
         case "ASTM" -> defaults.getAstmPort();
         case "HL7" -> defaults.getHl7Port();
-        default -> throw new AnalyzerConnectionException("No outbound port fallback for this protocol");
+        default -> throw new AnalyzerConnectionException("No outbound port default for this protocol");
       };
     if (port < 1 || port > 65535) throw new AnalyzerConnectionException(
       "Bridge outbound default port must be between 1 and 65535"
