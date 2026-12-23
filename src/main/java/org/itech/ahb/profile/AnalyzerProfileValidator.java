@@ -63,20 +63,29 @@ final class AnalyzerProfileValidator {
     return issues(profile, ValidationMessage::getMessage);
   }
 
-  /** The issues a draft shows its author: a part not saved yet names the step that saves it. */
+  /**
+   * The issues a draft shows its author: a part not saved yet names the step that saves it, and a
+   * saved part names each setting it still lacks.
+   */
   List<String> draftIssues(JsonNode profile) {
-    return issues(profile, AnalyzerProfileValidator::draftIssue);
+    boolean settingsSaved = profile.path("protocol").hasNonNull("name");
+    return issues(profile, message -> draftIssue(message, settingsSaved));
   }
 
-  private static String draftIssue(ValidationMessage message) {
+  private static String draftIssue(ValidationMessage message, boolean settingsSaved) {
     if (!"required".equals(message.getType())) {
       return message.getMessage();
     }
     JsonNodePath location = message.getInstanceLocation();
     String part = location.getNameCount() == 0 ? message.getProperty() : location.getName(0);
-    return "controlResultRecognition".equals(part)
-      ? "Save control recognition before publishing."
-      : "Save the profile settings before publishing.";
+    if ("controlResultRecognition".equals(part)) {
+      return "Save control recognition before publishing.";
+    }
+    if (!settingsSaved) {
+      return "Save the profile settings before publishing.";
+    }
+    String owner = location.toString().replaceFirst("^\\$\\.?", "");
+    return "Missing setting: " + (owner.isEmpty() ? "" : owner + ".") + message.getProperty() + ".";
   }
 
   /** A file is checked as the profile it stands for, written out, and for what it states once. */
