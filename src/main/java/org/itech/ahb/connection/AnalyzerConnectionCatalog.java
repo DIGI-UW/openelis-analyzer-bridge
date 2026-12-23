@@ -530,19 +530,8 @@ public final class AnalyzerConnectionCatalog {
       }
     }
     suppliedValues.fields().forEachRemaining(entry -> values.set(entry.getKey(), entry.getValue().deepCopy()));
-    if (
-      existingValues != null &&
-      "SERVER".equals(existingValues.path("connectionRole").asText()) &&
-      "CLIENT".equals(values.path("connectionRole").asText()) &&
-      !suppliedValues.has("port")
-    ) {
-      values.remove("port");
-    }
-    // A SERVER connection joins the shared listener; a port kept from the per-analyzer setup is dropped,
-    // as is one the profile no longer declares.
-    if ("SERVER".equals(values.path("connectionRole").asText()) || !fieldDescriptors(profile).containsKey("port")) {
-      values.remove("port");
-    }
+    // A SERVER connection joins the shared listener and has no port of its own.
+    if ("SERVER".equals(values.path("connectionRole").asText())) values.remove("port");
     if (!"SERVER".equals(values.path("connectionRole").asText())) values.remove("outboundHost");
     return values;
   }
@@ -553,7 +542,6 @@ public final class AnalyzerConnectionCatalog {
     if (defaults.isObject()) {
       defaults.fields().forEachRemaining(entry -> values.set(entry.getKey(), entry.getValue().deepCopy()));
     }
-    if ("SERVER".equals(values.path("connectionRole").asText())) values.remove("port");
     return values;
   }
 
@@ -655,8 +643,7 @@ public final class AnalyzerConnectionCatalog {
     ArrayNode fields = objectMapper.createArrayNode();
     for (JsonNode descriptor : connectionFields(profile)) {
       String key = descriptor.path("key").asText();
-      boolean historicalIncomingPort = "port".equals(key) && "SERVER".equals(values.path("connectionRole").asText());
-      JsonNode currentValue = historicalIncomingPort ? objectMapper.missingNode() : values.path(key);
+      JsonNode currentValue = values.path(key);
       ObjectNode field = fields.addObject();
       field.put("key", key);
       field.put("labelKey", descriptor.path("labelKey").asText());
@@ -784,11 +771,6 @@ public final class AnalyzerConnectionCatalog {
         continue;
       }
       JsonNode descriptor = descriptors.get(key);
-      if (descriptor == null && "port".equals(key)) {
-        // A port kept from the per-analyzer listener setup by a client or a migration; it is
-        // dropped with the other values the profile does not declare.
-        continue;
-      }
       if (descriptor == null) {
         throw new AnalyzerConnectionException("Connection value is not declared by the pinned profile: " + key);
       }
@@ -809,7 +791,7 @@ public final class AnalyzerConnectionCatalog {
     }
   }
 
-  /** Historical socket port fields no longer configure a per-analyzer inbound listener. */
+  /** A socket connection's port is the analyzer's, asked for only when the Bridge connects out. */
   private static JsonNode connectionFields(ObjectNode profile) {
     JsonNode declared = profile.path("connectionFields");
     String protocol = profile.path("protocol").path("name").asText();

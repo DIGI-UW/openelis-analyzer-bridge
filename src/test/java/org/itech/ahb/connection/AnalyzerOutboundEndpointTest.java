@@ -16,14 +16,14 @@ class AnalyzerOutboundEndpointTest {
 
   @ParameterizedTest
   @ValueSource(strings = { "ASTM", "HL7" })
-  void overrideProfileAndDeploymentFallbackHaveExplicitPrecedence(String protocol) {
+  void theConnectionThenTheProfileThenTheBridgeNameThePort(String protocol) {
     AnalyzerOutboundDefaults defaults = new AnalyzerOutboundDefaults();
     defaults.setAstmPort(7101);
     defaults.setHl7Port(7102);
     AnalyzerOutboundEndpoint resolver = new AnalyzerOutboundEndpoint(defaults);
     ObjectNode profile = profile(protocol);
     ObjectNode values = values("SERVER");
-    values.put("port", 1200); // A historical incoming port must never be an outbound candidate.
+    values.put("port", 1200); // A SERVER connection's port is never a destination.
     assertThat(resolver.resolvePort(profile, values).port()).isEqualTo("ASTM".equals(protocol) ? 7101 : 7102);
     assertThat(resolver.resolvePort(profile, values).source()).isEqualTo("Bridge default");
     profile.withObject("transport_config").withObject("TCP/IP").put("default_port", 6100);
@@ -32,14 +32,11 @@ class AnalyzerOutboundEndpointTest {
     values.put("outboundPort", 6200);
     assertThat(resolver.resolvePort(profile, values).port()).isEqualTo(6200);
     assertThat(resolver.resolvePort(profile, values).source()).isEqualTo("Connection override");
-    values.put("outboundPortMode", "DEFAULT");
-    assertThat(resolver.resolvePort(profile, values).port()).isEqualTo(6100);
-    assertThat(values.path("outboundPort").asInt()).isEqualTo(6200);
   }
 
   @ParameterizedTest
   @ValueSource(ints = { 0, -1, 65536 })
-  void invalidOverridesDoNotSilentlyFallBack(int invalid) {
+  void anInvalidConnectionPortIsRefused(int invalid) {
     AnalyzerOutboundEndpoint resolver = new AnalyzerOutboundEndpoint(new AnalyzerOutboundDefaults());
     ObjectNode values = values("CLIENT").put("outboundPort", invalid);
     assertThatThrownBy(() -> resolver.resolvePort(profile("ASTM"), values))
@@ -73,7 +70,7 @@ class AnalyzerOutboundEndpointTest {
     assertThat(AnalyzerOutboundEndpoint.needed(profile, values)).isTrue();
     values.remove("dataFlow");
     assertThat(AnalyzerOutboundEndpoint.ordersEnabled(profile, values))
-      .as("preserve older profile capability semantics")
+      .as("a connection with no data flow choice sends orders when its profile supports them")
       .isTrue();
   }
 

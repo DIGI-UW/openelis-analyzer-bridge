@@ -260,7 +260,7 @@ class AnalyzerConnectionCatalogTest {
   }
 
   @Test
-  void aServerConnectionKeepsNoPortAndAnOldOneLosesItOnItsNextUpdate() throws Exception {
+  void aServerConnectionKeepsNoPort() throws Exception {
     ObjectNode profile = profiles.require("cepheid-genexpert-astm", 1).profile();
     AnalyzerConnectionCatalog catalog = catalog(UUID::randomUUID, new RecordingRuntime());
     ObjectNode request = createRequest(profile, "server-port", "oe-server-port");
@@ -269,30 +269,17 @@ class AnalyzerConnectionCatalogTest {
     String id = created.path("connectionId").asText();
     Path saved = temporaryDirectory.resolve("connections").resolve(id + ".json");
     assertThat(objectMapper.readTree(saved.toFile()).path("values").has("port")).isFalse();
-
-    // A record saved before, from the per-analyzer listener setup.
-    ObjectNode record = (ObjectNode) objectMapper.readTree(saved.toFile());
-    record.withObject("values").put("port", 1200);
-    objectMapper.writeValue(saved.toFile(), record);
-    AnalyzerConnectionCatalog restarted = catalog(UUID::randomUUID, new RecordingRuntime());
-    ObjectNode update = updateRequest(restarted.require(id), "rename");
-    update.put("displayName", "Renamed bench");
-    update.putObject("values");
-    restarted.update(update);
-
-    assertThat(objectMapper.readTree(saved.toFile()).path("values").has("port")).isFalse();
   }
 
   @Test
-  void aClientStillSendingTheMindrayPortIsAcceptedAndThePortIsDropped() throws Exception {
+  void aPortTheProfileDoesNotDeclareIsRefused() {
     ObjectNode profile = profiles.require("mindray-bc5380", 1).profile();
-    ObjectNode request = createRequest(profile, "mindray-old-port", "oe-mindray-port");
+    ObjectNode request = createRequest(profile, "mindray-port", "oe-mindray-port");
     request.withObject("values").put("port", 1200);
 
-    ObjectNode created = catalog(UUID::randomUUID, new RecordingRuntime()).create(request);
-
-    Path saved = temporaryDirectory.resolve("connections").resolve(created.path("connectionId").asText() + ".json");
-    assertThat(objectMapper.readTree(saved.toFile()).path("values").has("port")).isFalse();
+    assertThatThrownBy(() -> catalog(UUID::randomUUID, new RecordingRuntime()).create(request))
+      .isInstanceOf(AnalyzerConnectionException.class)
+      .hasMessageContaining("not declared by the pinned profile: port");
   }
 
   @Test
@@ -345,42 +332,20 @@ class AnalyzerConnectionCatalogTest {
     ).isEqualTo(12001);
   }
 
-  /** Exercises real profile publication, persisted configuration and restored runtime; no instrument socket here. */
+  /** Real profile publication, saved configuration and restored runtime; no instrument socket here. */
   @ParameterizedTest
   @CsvSource({ "SERVER,6001", "CLIENT,6001", "SERVER,0", "CLIENT,0" })
-  void publishedProfileCanResetOutboundOverrideAndRetainItsPinAcrossRestart(String role, int profilePort) {
+  void aConnectionsOwnOutboundPortReplacesTheDefaultAndSurvivesARestart(String role, int profilePort) {
     ObjectNode original = profiles.require("cepheid-genexpert-astm", 1).profile().deepCopy();
-    var draft = profiles.duplicateDraft("cepheid-genexpert-astm", 1, "Outbound default fixture", "profile-editor");
+    var draft = profiles.duplicateDraft("cepheid-genexpert-astm", 1, "Outbound port fixture", "profile-editor");
     ObjectNode candidate = draft.profile();
-    candidate.withObject("configDefaults").put("outboundPortMode", "DEFAULT");
     if (profilePort > 0) candidate.withObject("transport_config").withObject("TCP/IP").put("default_port", profilePort);
-    ArrayNode descriptors = (ArrayNode) candidate.path("connectionFields");
-    ObjectNode mode = descriptors
-      .addObject()
-      .put("key", "outboundPortMode")
-      .put("labelKey", "analyzer.connection.field.port")
-      .put("inputKind", "SELECT")
-      .put("required", false);
-    mode
-      .putArray("choices")
-      .addObject()
-      .put("value", "DEFAULT")
-      .put("labelKey", "analyzer.qualitativeMapping.isDefault");
-    ((ArrayNode) mode.path("choices")).addObject()
-      .put("value", "OVERRIDE")
-      .put("labelKey", "microbiology.whonet.period.custom");
-    ObjectNode port = descriptors
-      .addObject()
+    ObjectNode port = ((ArrayNode) candidate.path("connectionFields")).addObject()
       .put("key", "outboundPort")
       .put("labelKey", "analyzer.connection.field.port")
       .put("inputKind", "NUMBER")
       .put("required", false);
     port.putArray("choices");
-    port
-      .putObject("visibleWhen")
-      .put("fieldKey", "outboundPortMode")
-      .put("operator", "EQUALS")
-      .put("value", "OVERRIDE");
     assertThat(profiles.updateDraft(draft.draftId(), candidate, "profile-editor").validationIssues()).isEmpty();
     ObjectNode published = profiles.publishDraft(draft.draftId(), "profile-publisher").profile();
 
@@ -394,28 +359,22 @@ class AnalyzerConnectionCatalogTest {
         mock(SerialConnectionListeners.class)
       )
     );
-    ObjectNode request = createRequest(published, "create-reset-port", "oe-reset-port");
+    ObjectNode request = createRequest(published, "create-outbound-port", "oe-outbound-port");
     request.withObject("values").put("connectionRole", role).put("dataFlow", "TWO_WAY").put("host", "192.0.2.10");
     ObjectNode connection = catalog.create(request);
-    assertThat(currentValue(connection, "outboundPortMode").asText()).isEqualTo("DEFAULT");
     assertThat(connection.path("readiness").path("ready").asBoolean()).isTrue();
     catalog.applyRuntimeCommand(runtimeCommand(connection, "activate-default-port", "ACTIVATE"));
     String id = connection.path("connectionId").asText();
-    int expectedDefault = profilePort > 0 ? profilePort : 12001;
-    assertThat(registry.findAnalyzerEntryByConnectionId(id).orElseThrow().getOutboundPort()).isEqualTo(expectedDefault);
+    assertThat(registry.findAnalyzerEntryByConnectionId(id).orElseThrow().getOutboundPort()).isEqualTo(
+      profilePort > 0 ? profilePort : 12001
+    );
 
-    ObjectNode update = updateRequest(connection, "set-outbound-override");
-    update.putObject("values").put("outboundPortMode", "OVERRIDE").put("outboundPort", 7001);
+    ObjectNode update = updateRequest(connection, "set-outbound-port");
+    update.putObject("values").put("outboundPort", 7001);
     connection = catalog.update(update);
-    catalog.applyRuntimeCommand(runtimeCommand(connection, "activate-override-port", "ACTIVATE"));
+    catalog.applyRuntimeCommand(runtimeCommand(connection, "activate-own-port", "ACTIVATE"));
     assertThat(registry.findAnalyzerEntryByConnectionId(id).orElseThrow().getOutboundPort()).isEqualTo(7001);
 
-    update = updateRequest(connection, "reset-outbound-default");
-    // The existing OE2 serializer omits the now-hidden numeric override; other omitted fields remain patches.
-    update.putObject("values").put("outboundPortMode", "DEFAULT");
-    connection = catalog.update(update);
-    catalog.applyRuntimeCommand(runtimeCommand(connection, "activate-reset-port", "ACTIVATE"));
-    assertThat(registry.findAnalyzerEntryByConnectionId(id).orElseThrow().getOutboundPort()).isEqualTo(expectedDefault);
     AnalyzerRuntimeRegistry restoredRegistry = new AnalyzerRuntimeRegistry();
     ObjectNode restored = catalog(
       UUID::randomUUID,
@@ -428,11 +387,8 @@ class AnalyzerConnectionCatalogTest {
     ).require(id);
     assertThat(restored.path("profileRef")).isEqualTo(connection.path("profileRef"));
     assertThat(restored.path("profileRef").path("revision").asInt()).isEqualTo(1);
-    assertThat(currentValue(restored, "outboundPortMode").asText()).isEqualTo("DEFAULT");
     assertThat(currentValue(restored, "host").asText()).isEqualTo("192.0.2.10");
-    assertThat(restoredRegistry.findAnalyzerEntryByConnectionId(id).orElseThrow().getOutboundPort()).isEqualTo(
-      expectedDefault
-    );
+    assertThat(restoredRegistry.findAnalyzerEntryByConnectionId(id).orElseThrow().getOutboundPort()).isEqualTo(7001);
     assertThat(profiles.require("cepheid-genexpert-astm", 1).profile()).isEqualTo(original);
   }
 

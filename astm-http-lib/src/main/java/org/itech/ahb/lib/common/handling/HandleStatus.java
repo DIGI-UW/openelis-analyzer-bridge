@@ -31,17 +31,5 @@ public enum HandleStatus {
   /**
    * The message could not be handled successfully, the process was interrupted while attempting forwarding.
    */
-  INTERRUPTED,
-  /**
-   * The message could not be handled successfully, the frames could not be interpreted as a message.
-   * @deprecated handlers will not be responsible for parsing frames.
-   */
-  @Deprecated
-  FAIL_FRAME_PARSING,
-  /**
-   * The message could not be handled successfully, it was left unhadled.
-   * @deprecated a handler should not record an unhandled status, and should indicate a specific error status instead.
-   */
-  @Deprecated
-  UNHANDLED
+  INTERRUPTED
 }

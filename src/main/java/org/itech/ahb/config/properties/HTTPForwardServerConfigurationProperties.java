@@ -54,16 +54,6 @@ public class HTTPForwardServerConfigurationProperties {
   private int maxResponseBytes = 1024 * 1024;
 
   /**
-   * Maximum number of retry attempts for outbound requests.
-   */
-  private int maxAttempts = 3;
-
-  /**
-   * Initial exponential backoff delay in milliseconds.
-   */
-  private long backoffMs = 1000;
-
-  /**
    * An OpenELIS endpoint under the base URL, for example {@code /analyzer/fhir}. The endpoint extends
    * the base URL's path; a query on the base URL stays a query.
    */

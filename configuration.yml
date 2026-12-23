@@ -105,8 +105,6 @@ org:
         insecure-tls: false
         connect-timeout-seconds: 30
         read-timeout-seconds: 30
-        max-attempts: 3
-        backoff-ms: 1000
 
       astm:
         enabled: true
