@@ -69,13 +69,16 @@ public class ASTMResultParser {
         List<SampleFlag> sampleFlags = new ArrayList<>();
         InstrumentPatient patient = null;
         String specimenDescriptor = null;
-        // The result a following C record belongs to; null after a record that said nothing.
+        // The result a following C record belongs to; none after any other record.
         int commentTarget = -1;
 
         for (String line : lines) {
             if (line == null || line.isEmpty()) continue;
 
             String segment = getSegmentType(line);
+            if (!"C".equals(segment)) {
+                commentTarget = -1;
+            }
 
             switch (segment) {
                 case "O" -> {
@@ -101,7 +104,6 @@ public class ASTMResultParser {
                     }
                 }
                 case "R" -> {
-                    commentTarget = -1;
                     SampleFlags.Reported flag =
                             flagOf(line.split(Pattern.quote(FIELD_DELIMITER), -1), parts, reading);
                     if (flag != null) {
@@ -268,18 +270,23 @@ public class ASTMResultParser {
      * target's samples in one message, BD EpiCenter several O records). Each sample is read on its
      * own, behind the message's header and the patient record before it, so its results keep its
      * own specimen ID instead of the last one's. Consecutive O records of one specimen and one
-     * patient record are one sample. A message with one sample is returned as it came.
+     * patient record are one sample. The lines between a patient record and its first O record
+     * (a comment on the patient) go with that patient's samples, never with the sample before. A
+     * message with one sample is returned as it came.
      */
     public static List<List<String>> sampleGroups(List<String> lines, AstmResultParts parts) {
         List<String> header = new ArrayList<>();
         List<List<String>> groups = new ArrayList<>();
-        String patient = null;
+        List<String> patient = new ArrayList<>();
         boolean patientChanged = false;
         String specimen = null;
         for (String line : lines) {
             String segment = getSegmentType(line);
             if ("P".equals(segment)) {
-                patient = line;
+                if (patientChanged) {
+                    lastOf(header, groups).addAll(patient.subList(1, patient.size()));
+                }
+                patient = new ArrayList<>(List.of(line));
                 patientChanged = true;
                 continue;
             }
@@ -287,17 +294,25 @@ public class ASTMResultParser {
                 String specimenId = specimenIdOf(line, parts);
                 if (groups.isEmpty() || patientChanged || !Objects.equals(specimenId, specimen)) {
                     List<String> group = new ArrayList<>(header);
-                    if (patient != null) {
-                        group.add(patient);
-                    }
+                    group.addAll(patient);
                     groups.add(group);
                     specimen = specimenId;
                     patientChanged = false;
                 }
+            } else if (patientChanged) {
+                patient.add(line);
+                continue;
             }
-            (groups.isEmpty() ? header : groups.get(groups.size() - 1)).add(line);
+            lastOf(header, groups).add(line);
+        }
+        if (patientChanged) {
+            lastOf(header, groups).addAll(patient.subList(1, patient.size()));
         }
         return groups.size() > 1 ? groups : List.of(lines);
+    }
+
+    private static List<String> lastOf(List<String> header, List<List<String>> groups) {
+        return groups.isEmpty() ? header : groups.get(groups.size() - 1);
     }
 
     /**

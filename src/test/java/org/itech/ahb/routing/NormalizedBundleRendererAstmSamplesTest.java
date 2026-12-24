@@ -63,6 +63,32 @@ class NormalizedBundleRendererAstmSamplesTest {
   }
 
   @Test
+  void aCommentOnTheNextPatientIsNotFiledOnThePreviousSamplesResult() throws Exception {
+    String message =
+      "H|\\^&\r" +
+      "P|1\rO|1|SAMPLE-A\rR|1|^^^WBC|7.5|10*3/uL\rC|1|I|NOTE-FOR-A|G\r" +
+      "P|2\rC|1|I|NOTE-FOR-PATIENT-B|G\rO|1|SAMPLE-B\rR|1|^^^WBC|6.1|10*3/uL\r" +
+      "L|1|N\r";
+
+    List<RenderedDelivery> deliveries = deliveries(render(message, null));
+
+    assertThat(deliveries).extracting(RenderedDelivery::accession).containsExactly("SAMPLE-A", "SAMPLE-B");
+    assertThat(deliveries.get(0).fhirJson()).contains("NOTE-FOR-A").doesNotContain("NOTE-FOR-PATIENT-B");
+  }
+
+  @Test
+  void aCommentAfterAnOrderRecordIsNotFiledOnTheResultBeforeIt() throws Exception {
+    String message =
+      "H|\\^&\rP|1|PATIENT-1\rO|1|12345\rR|1|^^^WBC|7.5|10*3/uL\rC|1|I|NOTE-FOR-WBC|G\r" +
+      "O|2|12345\rC|1|I|NOTE-FOR-THE-ORDER|G\rR|1|^^^RBC|4.5|10*6/uL\rL|1|N\r";
+
+    List<RenderedDelivery> deliveries = deliveries(render(message, null));
+
+    assertThat(deliveries).hasSize(1);
+    assertThat(deliveries.get(0).fhirJson()).contains("NOTE-FOR-WBC").doesNotContain("NOTE-FOR-THE-ORDER");
+  }
+
+  @Test
   void aProfileReadsTheSpecimenIdWhereItsInstrumentSendsIt() throws Exception {
     ObjectNode profile = PackagedProfiles.load(objectMapper, "cepheid-genexpert-astm");
     ((ObjectNode) profile.path("configDefaults").path("extractionOverrides").path("resultParts")).put(
