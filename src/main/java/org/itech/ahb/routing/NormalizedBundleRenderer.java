@@ -130,6 +130,15 @@ public class NormalizedBundleRenderer {
         return renderPatientGroups(envelope, analyzer, groups, targetUri);
       }
     }
+    if (envelope.getProtocol() == Protocol.ASTM) {
+      List<List<String>> groups = ASTMResultParser.sampleGroups(
+        splitOn(envelope.getRawMessage(), false),
+        analyzer.getResultReading().astmParts()
+      );
+      if (groups.size() > 1) {
+        return renderPatientGroups(envelope, analyzer, groups, targetUri);
+      }
+    }
     return renderSegments(
       envelope,
       analyzer,
@@ -180,7 +189,7 @@ public class NormalizedBundleRenderer {
       }
     }
     return deliveries.isEmpty()
-      ? new Outcome.Failed(FailureReason.PARSE_NO_RESULTS, "HL7 parsing produced no results")
+      ? new Outcome.Failed(FailureReason.PARSE_NO_RESULTS, envelope.getProtocol() + " parsing produced no results")
       : new Outcome.Rendered(deliveries);
   }
 

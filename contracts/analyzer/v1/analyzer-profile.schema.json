@@ -430,7 +430,6 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["test_code"],
-      "anyOf": [{ "required": ["loinc"] }, { "required": ["codings"] }],
       "properties": {
         "test_code": { "$ref": "#/$defs/nonBlank" },
         "aliases": {
@@ -590,7 +589,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["testCode"],
-      "description": "Where each part of a result sits in an ASTM record, as R.field or R.field.component; note is the C record field that carries a note or an error, patientId and patientName the P record fields the instrument reports the patient in, and specimenDescriptor the O record field that describes the specimen.",
+      "description": "Where each part of a result sits in an ASTM record, as R.field or R.field.component; note is the C record field that carries a note or an error, patientId and patientName the P record fields the instrument reports the patient in, specimenDescriptor the O record field that describes the specimen, and specimenId the O record field that carries the specimen's ID (O.3 when absent; a whole field is read up to its first component).",
       "properties": {
         "testCode": { "$ref": "#/$defs/astmResultField" },
         "assayName": { "$ref": "#/$defs/astmResultField" },
@@ -620,6 +619,10 @@
           "pattern": "^P\\.[1-9][0-9]*(\\.[1-9][0-9]*)?$"
         },
         "specimenDescriptor": {
+          "type": "string",
+          "pattern": "^O\\.[1-9][0-9]*(\\.[1-9][0-9]*)?$"
+        },
+        "specimenId": {
           "type": "string",
           "pattern": "^O\\.[1-9][0-9]*(\\.[1-9][0-9]*)?$"
         }

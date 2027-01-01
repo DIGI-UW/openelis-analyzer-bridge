@@ -327,11 +327,24 @@ class AnalyzerProfileValidatorTest {
   }
 
   @Test
-  void aTestNamesItsTestByLoincOrByCodings() throws Exception {
-    ObjectNode profile = astmProfile();
-    ((ObjectNode) profile.withArray("default_test_mappings").path(0)).remove("loinc");
+  void anAstmProfileSaysWhichOrderRecordFieldCarriesTheSpecimenId() throws Exception {
+    ObjectNode profile = profile("cepheid-genexpert-astm");
+    ObjectNode resultParts = (ObjectNode) profile.path("configDefaults").path("extractionOverrides").path("resultParts");
+    resultParts.put("specimenId", "O.4.3");
+    assertThat(validator.validationIssues(profile)).isEmpty();
 
+    resultParts.put("specimenId", "R.4.3");
     assertThat(validator.validationIssues(profile)).isNotEmpty();
+  }
+
+  @Test
+  void aTestWithNoCodingIsValidSoEachLabMapsIt() throws Exception {
+    ObjectNode profile = astmProfile();
+    ObjectNode mapping = (ObjectNode) profile.withArray("default_test_mappings").path(0);
+    mapping.remove("loinc");
+    mapping.remove("codings");
+
+    assertThat(validator.validationIssues(profile)).isEmpty();
   }
 
   @Test

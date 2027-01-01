@@ -29,7 +29,8 @@ public record AstmResultParts(
   Field note,
   Field patientId,
   Field patientName,
-  Field specimenDescriptor
+  Field specimenDescriptor,
+  Field specimenId
 ) {
   private static final Pattern REFERENCE = Pattern.compile("^([A-Z])\\.([1-9][0-9]*)(?:\\.([1-9][0-9]*))?$");
 
@@ -62,7 +63,8 @@ public record AstmResultParts(
       Field.parse(parts.path("note").asText(null)),
       Field.parse(parts.path("patientId").asText(null)),
       Field.parse(parts.path("patientName").asText(null)),
-      Field.parse(parts.path("specimenDescriptor").asText(null))
+      Field.parse(parts.path("specimenDescriptor").asText(null)),
+      Field.parse(parts.path("specimenId").asText(null))
     );
   }
 
